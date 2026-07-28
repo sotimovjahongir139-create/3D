@@ -17,8 +17,11 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
   }
 
+  // Umarxon and Sotuvga tayorlash have no dedicated department role - only
+  // admin can finish those. Existing stages keep requiring their own
+  // department role, unaffected.
   const requiredRole = STAGE_ROLE[item.currentStage];
-  if (!requiredRole || (user!.role !== "admin" && user!.role !== requiredRole)) {
+  if (user!.role !== "admin" && (!requiredRole || user!.role !== requiredRole)) {
     return NextResponse.json({ error: "Ruxsat yo'q" }, { status: 403 });
   }
 

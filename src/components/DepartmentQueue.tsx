@@ -18,8 +18,10 @@ type Item = {
 };
 
 const TITLES: Record<string, { title: string; subtitle: string }> = {
+  umarxon: { title: "Umarxon bo'limi", subtitle: "Umarxon bosqichidagi bandlar navbati" },
   "3d": { title: "3D bo'limi", subtitle: "3D bosqichidagi bandlar navbati" },
   mold: { title: "Qolip bo'limi", subtitle: "Qolip bosqichidagi bandlar navbati" },
+  tayorlash: { title: "Sotuvga tayorlash bo'limi", subtitle: "Sotuvga tayorlash bosqichidagi bandlar navbati" },
 };
 
 const SORT_OPTIONS = [
@@ -27,7 +29,7 @@ const SORT_OPTIONS = [
   { value: "name_asc", label: "Nomi bo'yicha" },
 ];
 
-export function DepartmentQueue({ stage }: { stage: "3d" | "mold" }) {
+export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | "tayorlash" }) {
   const [items, setItems] = useState<Item[]>([]);
   const [finishingId, setFinishingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");

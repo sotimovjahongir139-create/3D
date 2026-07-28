@@ -8,8 +8,10 @@ import { useTheme } from "@/app/providers";
 
 const NAV_ITEMS = [
   { href: "/dashboard", label: "Boshqaruv paneli", roles: ["admin", "dept_3d", "dept_mold", "dept_sales"] },
+  { href: "/department/umarxon", label: "Umarxon bo'limi", roles: ["admin"] },
   { href: "/department/3d", label: "3D bo'limi", roles: ["admin", "dept_3d"] },
   { href: "/department/mold", label: "Qolip bo'limi", roles: ["admin", "dept_mold"] },
+  { href: "/department/tayorlash", label: "Sotuvga tayorlash bo'limi", roles: ["admin"] },
   { href: "/department/sales", label: "Sotuv bo'limi", roles: ["admin", "dept_sales"] },
   { href: "/admin/models", label: "Admin", roles: ["admin"] },
   { href: "/rnp", label: "RNP", roles: ["admin"] },
