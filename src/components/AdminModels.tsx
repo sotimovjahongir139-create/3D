@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { format } from "date-fns";
-import { Pencil, Trash2, ImagePlus, Workflow, X, Inbox } from "lucide-react";
+import { CalendarDays, Trash2, ImagePlus, Workflow, X, Inbox } from "lucide-react";
 import { StageBadge } from "@/components/StageBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TableCard } from "@/components/TableCard";
@@ -80,8 +80,16 @@ export function AdminModels() {
   const [submitting, setSubmitting] = useState(false);
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState(SORT_OPTIONS[0].value);
-  const [editingItemId, setEditingItemId] = useState<string | null>(null);
+  const [editingDates, setEditingDates] = useState<{ itemId: string; name: string } | null>(null);
+  const [editStartValue, setEditStartValue] = useState("");
   const [editDeadlineValue, setEditDeadlineValue] = useState("");
+  const [editDatesError, setEditDatesError] = useState<string | null>(null);
+  const [editDatesSaving, setEditDatesSaving] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [bulkConfirmOpen, setBulkConfirmOpen] = useState(false);
+  const [bulkDeleting, setBulkDeleting] = useState(false);
+  const [bulkError, setBulkError] = useState<string | null>(null);
+  const selectAllRef = useRef<HTMLInputElement>(null);
   const [deletingModel, setDeletingModel] = useState<{ id: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [selectedDetail, setSelectedDetail] = useState<ModelDetail | null>(null);
@@ -106,6 +114,15 @@ export function AdminModels() {
     load();
   }, [load]);
   useRefetchOnFocus(load);
+
+  // Drop selections for models that no longer exist (deleted here or elsewhere).
+  useEffect(() => {
+    setSelectedIds((prev) => {
+      const existing = new Set(models.map((m) => m.id));
+      const next = new Set(Array.from(prev).filter((id) => existing.has(id)));
+      return next.size === prev.size ? prev : next;
+    });
+  }, [models]);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null;
@@ -296,16 +313,65 @@ export function AdminModels() {
     load();
   }
 
-  async function handleDeadlineSave() {
-    if (!editingItemId || !editDeadlineValue) return;
-    await fetch(`/api/items/${editingItemId}/deadline`, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ deadline: editDeadlineValue }),
-    });
-    setEditingItemId(null);
+  function closeDatesDialog() {
+    setEditingDates(null);
+    setEditStartValue("");
     setEditDeadlineValue("");
-    load();
+    setEditDatesError(null);
+  }
+
+  async function handleDatesSave() {
+    if (!editingDates) return;
+    // "yyyy-MM-dd" strings compare correctly as text.
+    if (editStartValue && editDeadlineValue && editStartValue > editDeadlineValue) {
+      setEditDatesError("Bosqichga tushgan sana muddatdan keyin bo'lishi mumkin emas");
+      return;
+    }
+    setEditDatesSaving(true);
+    setEditDatesError(null);
+    try {
+      const res = await fetch(`/api/items/${editingDates.itemId}/dates`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ stageStart: editStartValue || null, deadline: editDeadlineValue || null }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        setEditDatesError(body?.error || "Sanalarni saqlab bo'lmadi. Qaytadan urinib ko'ring.");
+        return;
+      }
+      closeDatesDialog();
+      load();
+    } catch {
+      setEditDatesError("Sanalarni saqlab bo'lmadi. Qaytadan urinib ko'ring.");
+    } finally {
+      setEditDatesSaving(false);
+    }
+  }
+
+  async function handleBulkDeleteConfirm() {
+    if (selectedIds.size === 0) return;
+    setBulkDeleting(true);
+    setBulkError(null);
+    try {
+      const res = await fetch("/api/models/bulk-delete", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ids: Array.from(selectedIds) }),
+      });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        setBulkError(body?.error || "Modellarni o'chirishda xatolik yuz berdi");
+        return;
+      }
+      setSelectedIds(new Set());
+      setBulkConfirmOpen(false);
+      load();
+    } catch {
+      setBulkError("Modellarni o'chirishda xatolik yuz berdi");
+    } finally {
+      setBulkDeleting(false);
+    }
   }
 
   async function handleStageSave() {
@@ -341,9 +407,39 @@ export function AdminModels() {
     return list;
   }, [rows, search, sort]);
 
+  // Selection is per model: a model with several items has several rows, and
+  // ticking any of them selects (and deletes) the whole model.
+  const visibleModelIds = useMemo(() => Array.from(new Set(visibleRows.map((r) => r.model.id))), [visibleRows]);
+  const selectedVisibleCount = visibleModelIds.filter((id) => selectedIds.has(id)).length;
+  const allVisibleSelected = visibleModelIds.length > 0 && selectedVisibleCount === visibleModelIds.length;
+
+  useEffect(() => {
+    if (selectAllRef.current) {
+      selectAllRef.current.indeterminate = selectedVisibleCount > 0 && !allVisibleSelected;
+    }
+  }, [selectedVisibleCount, allVisibleSelected]);
+
+  function toggleModel(id: string) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  function toggleAllVisible() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allVisibleSelected) visibleModelIds.forEach((id) => next.delete(id));
+      else visibleModelIds.forEach((id) => next.add(id));
+      return next;
+    });
+  }
+
   return (
     <div className="space-y-8">
-      <PageHeader title="Admin — modellar" subtitle="Yangi model qo'shish va muddatlarni belgilash" />
+      <PageHeader title="Admin — modellar" subtitle="Yangi model qo'shish va sanalarni belgilash" />
 
       <form
         onSubmit={handleCreate}
@@ -443,6 +539,30 @@ export function AdminModels() {
         </div>
       </form>
 
+      {selectedIds.size > 0 && (
+        <div className="panel flex flex-wrap items-center justify-between gap-3 border-red/40 px-4 sm:px-5 py-3">
+          <span className="text-sm text-ink">
+            <span className="font-semibold">{selectedIds.size}</span> ta model tanlandi
+          </span>
+          <div className="flex items-center gap-2">
+            <button type="button" onClick={() => setSelectedIds(new Set())} className="btn-secondary px-4 py-2 text-sm">
+              Tanlovni bekor qilish
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setBulkError(null);
+                setBulkConfirmOpen(true);
+              }}
+              className="btn-danger flex items-center gap-1.5 px-4 py-2 text-sm"
+            >
+              <Trash2 size={15} />
+              Tanlanganlarni o&apos;chirish ({selectedIds.size})
+            </button>
+          </div>
+        </div>
+      )}
+
       <TableCard
         title="Modellar"
         count={visibleRows.length}
@@ -455,6 +575,18 @@ export function AdminModels() {
         <table className="w-full text-sm">
           <thead>
             <tr className="table-head">
+              <th className="w-10 pl-5 pr-1 py-3">
+                <input
+                  ref={selectAllRef}
+                  type="checkbox"
+                  checked={allVisibleSelected}
+                  onChange={toggleAllVisible}
+                  disabled={visibleModelIds.length === 0}
+                  aria-label="Hammasini tanlash"
+                  title="Hammasini tanlash"
+                  className="h-4 w-4 cursor-pointer accent-cyan disabled:cursor-not-allowed"
+                />
+              </th>
               <th className="px-5 py-3 font-medium">Model</th>
               <th className="px-5 py-3 font-medium">Bosqich</th>
               <th className="px-5 py-3 font-medium">Boshlangan sana</th>
@@ -467,7 +599,16 @@ export function AdminModels() {
             {visibleRows.map(({ model, item }) => {
               const status = itemStatus(item.deadline ? new Date(item.deadline) : null, item.currentStage);
               return (
-                <tr key={item.id} className="table-row h-[60px]">
+                <tr key={item.id} className={`table-row h-[60px] ${selectedIds.has(model.id) ? "bg-primary/[0.08]" : ""}`}>
+                  <td className="w-10 pl-5 pr-1 py-3">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds.has(model.id)}
+                      onChange={() => toggleModel(model.id)}
+                      aria-label={`${model.name} ni tanlash`}
+                      className="h-4 w-4 cursor-pointer accent-cyan"
+                    />
+                  </td>
                   <td className="px-5 py-3">
                     <button
                       type="button"
@@ -525,14 +666,16 @@ export function AdminModels() {
                       </button>
                       <button
                         onClick={() => {
-                          setEditingItemId(item.id);
+                          setEditingDates({ itemId: item.id, name: model.name });
+                          setEditStartValue(item.stageStart ? format(new Date(item.stageStart), "yyyy-MM-dd") : "");
                           setEditDeadlineValue(item.deadline ? format(new Date(item.deadline), "yyyy-MM-dd") : "");
+                          setEditDatesError(null);
                         }}
-                        aria-label="Muddatni tahrirlash"
-                        title="Muddatni tahrirlash"
+                        aria-label="Sanalarni tahrirlash"
+                        title="Sanalarni tahrirlash"
                         className="icon-btn"
                       >
-                        <Pencil size={15} />
+                        <CalendarDays size={15} />
                       </button>
                       <button
                         onClick={() => setDeletingModel({ id: model.id, name: model.name })}
@@ -549,7 +692,7 @@ export function AdminModels() {
             })}
             {visibleRows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-10 text-center text-sm text-muted">
+                <td colSpan={7} className="px-5 py-10 text-center text-sm text-muted">
                   <Inbox size={28} className="icon-glow mx-auto mb-2" />
                   Modellar yo&apos;q
                 </td>
@@ -628,38 +771,61 @@ export function AdminModels() {
         </div>
       )}
 
-      {editingItemId && (
+      {editingDates && (
         <div className="modal-backdrop z-30">
-          <div className="w-full max-w-sm panel p-6 shadow-lg">
+          <div className="w-full max-w-sm panel p-6 shadow-lg" role="dialog" aria-label="Sanalarni tahrirlash">
             <div className="mb-4 flex items-center justify-between">
-              <h3 className="font-display font-bold text-ink">Muddatni tahrirlash</h3>
-              <button
-                onClick={() => setEditingItemId(null)}
-                aria-label="Yopish"
-                className="icon-btn p-1.5"
-              >
+              <h3 className="font-display font-bold text-ink">Sanalarni tahrirlash</h3>
+              <button onClick={closeDatesDialog} aria-label="Yopish" className="icon-btn p-1.5">
                 <X size={16} />
               </button>
             </div>
-            <label className="block text-xs font-medium text-muted mb-1.5">Yangi muddat</label>
-            <input
-              type="date"
-              value={editDeadlineValue}
-              onChange={(e) => setEditDeadlineValue(e.target.value)}
-              className="w-full field px-3 py-2 text-sm"
-            />
+            <p className="mb-3 text-sm text-ink/70">{editingDates.name}</p>
+            <div className="space-y-3">
+              <div>
+                <label htmlFor="edit-stage-start" className="block text-xs font-medium text-muted mb-1.5">
+                  Bosqichga tushgan sana
+                </label>
+                <input
+                  id="edit-stage-start"
+                  type="date"
+                  value={editStartValue}
+                  max={editDeadlineValue || undefined}
+                  onChange={(e) => {
+                    setEditStartValue(e.target.value);
+                    setEditDatesError(null);
+                  }}
+                  className="w-full field px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label htmlFor="edit-deadline" className="block text-xs font-medium text-muted mb-1.5">
+                  Muddat
+                </label>
+                <input
+                  id="edit-deadline"
+                  type="date"
+                  value={editDeadlineValue}
+                  min={editStartValue || undefined}
+                  onChange={(e) => {
+                    setEditDeadlineValue(e.target.value);
+                    setEditDatesError(null);
+                  }}
+                  className="w-full field px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
+            {editDatesError && (
+              <p role="alert" className="mt-3 rounded-lg bg-red/10 px-3 py-2 text-xs font-medium text-soft-red">
+                {editDatesError}
+              </p>
+            )}
             <div className="mt-5 flex justify-end gap-2">
-              <button
-                onClick={() => setEditingItemId(null)}
-                className="btn-secondary px-4 py-2 text-sm"
-              >
+              <button onClick={closeDatesDialog} className="btn-secondary px-4 py-2 text-sm">
                 Bekor qilish
               </button>
-              <button
-                onClick={handleDeadlineSave}
-                className="btn-primary px-4 py-2 text-sm"
-              >
-                Saqlash
+              <button onClick={handleDatesSave} disabled={editDatesSaving} className="btn-primary px-4 py-2 text-sm">
+                {editDatesSaving ? "Saqlanmoqda..." : "Saqlash"}
               </button>
             </div>
           </div>
@@ -740,6 +906,46 @@ export function AdminModels() {
                 className="btn-danger px-4 py-2 text-sm"
               >
                 {deleting ? "O'chirilmoqda..." : "Ha"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {bulkConfirmOpen && (
+        <div className="modal-backdrop z-30">
+          <div className="w-full max-w-sm panel p-6 shadow-lg" role="dialog" aria-label="Modellarni o'chirish">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="font-display font-bold text-ink">Modellarni o&apos;chirish</h3>
+              <button
+                onClick={() => setBulkConfirmOpen(false)}
+                disabled={bulkDeleting}
+                aria-label="Yopish"
+                className="icon-btn p-1.5"
+              >
+                <X size={16} />
+              </button>
+            </div>
+            <p className="text-sm text-ink/80">
+              <span className="font-semibold text-ink">{selectedIds.size} ta model</span> va ularga tegishli barcha
+              ma&apos;lumotlar (bosqichlar, sanalar, tarix, rasmlar) o&apos;chiriladi.
+            </p>
+            <p className="mt-2 text-sm font-medium text-soft-red">Bu amalni ortga qaytarib bo&apos;lmaydi.</p>
+            {bulkError && (
+              <p role="alert" className="mt-3 rounded-lg bg-red/10 px-3 py-2 text-xs font-medium text-soft-red">
+                {bulkError}
+              </p>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                onClick={() => setBulkConfirmOpen(false)}
+                disabled={bulkDeleting}
+                className="btn-secondary px-4 py-2 text-sm"
+              >
+                Bekor qilish
+              </button>
+              <button onClick={handleBulkDeleteConfirm} disabled={bulkDeleting} className="btn-danger px-4 py-2 text-sm">
+                {bulkDeleting ? "O'chirilmoqda..." : "O'chirish"}
               </button>
             </div>
           </div>

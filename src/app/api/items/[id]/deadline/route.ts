@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/api";
+import { INVALID_DATE_ERROR, START_AFTER_DEADLINE_ERROR, startIsAfterDeadline } from "@/lib/itemDates";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const { error } = await requireRole(["admin"]);
@@ -12,12 +13,15 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   }
   const deadline = new Date(body.deadline);
   if (Number.isNaN(deadline.getTime())) {
-    return NextResponse.json({ error: "Sana noto'g'ri" }, { status: 400 });
+    return NextResponse.json({ error: INVALID_DATE_ERROR }, { status: 400 });
   }
 
-  const exists = await prisma.productionItem.findUnique({ where: { id: params.id }, select: { id: true } });
-  if (!exists) {
+  const existing = await prisma.productionItem.findUnique({ where: { id: params.id }, select: { stageStart: true } });
+  if (!existing) {
     return NextResponse.json({ error: "Band topilmadi" }, { status: 404 });
+  }
+  if (startIsAfterDeadline(existing.stageStart, deadline)) {
+    return NextResponse.json({ error: START_AFTER_DEADLINE_ERROR }, { status: 400 });
   }
 
   const item = await prisma.productionItem.update({

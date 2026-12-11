@@ -8,6 +8,7 @@ import { HorizontalStageBars } from "@/components/HorizontalStageBars";
 import { SemiDonutGauge } from "@/components/SemiDonutGauge";
 import { GanttChart } from "@/components/GanttChart";
 import { STAGE_META } from "@/lib/stageMeta";
+import { useRefetchOnFocus } from "@/lib/useRefetchOnFocus";
 
 type GanttItemRow = {
   id: string;
@@ -41,6 +42,7 @@ export function Dashboard() {
   useEffect(() => {
     load();
   }, [load]);
+  useRefetchOnFocus(load);
 
   if (!data) {
     return (
