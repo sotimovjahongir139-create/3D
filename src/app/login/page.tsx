@@ -34,19 +34,19 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-bg flex items-center justify-center px-4">
+    <div className="min-h-screen flex items-center justify-center px-4">
       <div className="w-full max-w-sm">
         <div className="mb-8 text-center">
-          <span className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white">
-            <Boxes size={22} strokeWidth={2} />
+          <span className="icon-tile mx-auto mb-4 h-14 w-14">
+            <Boxes size={26} className="icon-glow" />
           </span>
-          <h1 className="font-display text-2xl font-extrabold text-ink">Arkon</h1>
-          <p className="mt-1 text-sm text-ink/50">Tizimga kirish uchun ma&apos;lumotlaringizni kiriting</p>
+          <h1 className="font-display text-2xl font-bold text-ink">Arkon</h1>
+          <p className="mt-1 text-sm text-muted">Tizimga kirish uchun ma&apos;lumotlaringizni kiriting</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="bg-card rounded-3xl shadow-sm p-6 space-y-4">
+        <form onSubmit={handleSubmit} className="panel p-6 space-y-4 sm:p-7">
           <div>
-            <label htmlFor="login" className="block text-sm font-medium text-ink mb-1.5">
+            <label htmlFor="login" className="block text-sm font-medium text-muted mb-1.5">
               Login
             </label>
             <input
@@ -56,12 +56,12 @@ export default function LoginPage() {
               onChange={(e) => setLogin(e.target.value)}
               required
               autoFocus
-              className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+              className="w-full field px-3 py-2.5 text-sm"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-ink mb-1.5">
+            <label htmlFor="password" className="block text-sm font-medium text-muted mb-1.5">
               Parol
             </label>
             <input
@@ -70,16 +70,16 @@ export default function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
-              className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2.5 text-sm focus:border-primary focus:outline-none"
+              className="w-full field px-3 py-2.5 text-sm"
             />
           </div>
 
-          {error && <p className="text-sm text-red">{error}</p>}
+          {error && <p className="text-sm text-soft-red">{error}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="w-full rounded-full bg-primary py-2.5 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-60 transition-colors"
+            className="w-full btn-primary py-2.5 text-sm"
           >
             {loading ? "Yuklanmoqda..." : "Kirish"}
           </button>

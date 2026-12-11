@@ -39,7 +39,7 @@ export function Dashboard() {
   if (!data) {
     return (
       <div>
-        <div className="text-sm text-ink/50">Yuklanmoqda...</div>
+        <div className="text-sm text-muted">Yuklanmoqda...</div>
       </div>
     );
   }
@@ -54,7 +54,7 @@ export function Dashboard() {
 
   return (
     <div className="space-y-6 sm:space-y-8">
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3 sm:gap-4">
         <StatCard label="Jami bandlar" value={data.totalItems} icon={Package} hero />
         {stageCards.map(({ stage, count, meta }) => (
           <StatCard key={stage} label={meta.label} value={count} icon={meta.icon} tone={meta.tone} />
@@ -65,18 +65,18 @@ export function Dashboard() {
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
           <HorizontalStageBars counts={data.countsByStage} />
 
-          <div className="bg-card rounded-3xl shadow-sm p-5">
+          <div className="panel p-5">
             <h3 className="font-display font-bold text-ink mb-4">Bajarilish darajasi</h3>
             <SemiDonutGauge percentage={completionPct} />
             <div className="mt-4 grid grid-cols-2 gap-3">
-              <div className="rounded-2xl bg-red/10 p-3 text-center">
-                <AlertTriangle size={14} className="mx-auto mb-1 text-red" strokeWidth={2} />
-                <div className="font-display text-xl font-extrabold text-red">{data.overdueCount}</div>
-                <div className="text-xs text-ink/50 mt-0.5">Kechikkan</div>
+              <div className="rounded-lg border border-red/30 bg-red/10 p-3 text-center">
+                <AlertTriangle size={14} className="mx-auto mb-1 text-soft-red" />
+                <div className="font-display text-xl font-bold text-soft-red">{data.overdueCount}</div>
+                <div className="text-xs text-muted mt-0.5">Kechikkan</div>
               </div>
-              <div className="rounded-2xl bg-blue/10 p-3 text-center">
-                <div className="font-display text-xl font-extrabold text-blue">{data.upcomingDeadlines.length}</div>
-                <div className="text-xs text-ink/50 mt-0.5">Yaqin muddatlar</div>
+              <div className="rounded-lg border border-blue/30 bg-blue/10 p-3 text-center">
+                <div className="font-display text-xl font-bold text-soft-blue">{data.upcomingDeadlines.length}</div>
+                <div className="text-xs text-muted mt-0.5">Yaqin muddatlar</div>
               </div>
             </div>
           </div>

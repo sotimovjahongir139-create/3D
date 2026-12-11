@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { addDays, addMonths, differenceInCalendarDays, endOfMonth, max as maxDate, min as minDate, parseISO, startOfDay, startOfMonth, subMonths } from "date-fns";
-import { AlertTriangle, History } from "lucide-react";
+import { AlertTriangle, History, Inbox } from "lucide-react";
 import { STAGE_LABELS } from "@/lib/labels";
 import { ModelThumb } from "@/components/ModelThumb";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
@@ -36,11 +36,10 @@ const STAGE_BAR_COLOR: Record<string, string> = {
   stage_sales: "bg-green",
 };
 
-// Yellow reads poorly with white text - every other bar color is dark enough
-// for white, so only this one needs a dark-text override for legibility.
-const STAGE_BAR_TEXT_COLOR: Record<string, string> = {
-  stage_umarxon: "text-black",
-};
+// Bar labels use one dark navy ink on every stage color: it reads >= 4.9:1 on
+// all five fills (yellow/red/blue/teal/green), unlike white which fails on the
+// lighter hues.
+const STAGE_BAR_TEXT = "text-[#061033]";
 
 // Final-stage models (post-production, awaiting or completed sale) always
 // float to the top of the Gantt list, above everything still upstream.
@@ -139,8 +138,8 @@ export function GanttChart({ items }: GanttChartProps) {
     });
   }, [items, today]);
 
-  // Sotuvga tayorlash/Sotuv-stage models always float to the top, above
-  // everything still upstream (Umarxon/3D/Qolip); sort is stable so relative
+  // Ishlab chiqarish/Sotuv-stage models always float to the top, above
+  // everything still upstream (Modeller/3D/Qolip); sort is stable so relative
   // order otherwise is unaffected. This re-runs on every render, so a model
   // moving into either final stage jumps up on the very next render with no
   // manual re-sort needed.
@@ -245,38 +244,41 @@ export function GanttChart({ items }: GanttChartProps) {
   }, [todayOffsetPx, showFullHistory]);
 
   return (
-    <div className="bg-card rounded-3xl shadow-sm overflow-hidden">
-      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-ink/5">
+    <div className="panel overflow-hidden">
+      <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-line/20">
         <h3 className="font-display font-bold text-ink text-sm sm:text-base">Gantt chart</h3>
         <div className="flex items-center gap-3">
           <button
             onClick={() => setShowFullHistory((v) => !v)}
-            className="flex items-center gap-1.5 rounded-full border border-ink/10 px-3 py-1.5 text-xs font-medium text-ink/60 hover:bg-bg"
+            className="flex items-center gap-1.5 btn-secondary px-3 py-1.5 text-xs"
           >
-            <History size={13} strokeWidth={2} />
+            <History size={13} />
             {showFullHistory ? "Joriy oynani ko'rsatish" : "To'liq tarixni ko'rsatish"}
           </button>
         </div>
       </div>
 
       {bars.length === 0 ? (
-        <div className="px-5 py-10 text-center text-sm text-ink/40">Bandlar yo&apos;q</div>
+        <div className="px-5 py-10 text-center text-sm text-muted">
+          <Inbox size={28} className="icon-glow mx-auto mb-2" />
+          Bandlar yo&apos;q
+        </div>
       ) : (
         <div ref={scrollRef} className="overflow-x-auto">
           <div style={{ width: STICKY_COL_PX + totalWidth }}>
             <div className="flex sticky top-0 z-20 bg-card">
               <div
-                className="sticky left-0 z-30 bg-card shrink-0 border-b border-r border-ink/15"
+                className="sticky left-0 z-30 bg-card shrink-0 border-b border-r border-line/30"
                 style={{ width: STICKY_COL_PX }}
               />
               {months.map((month, i) => (
-                <div key={i} className="border-b border-l border-ink/15" style={{ width: month.totalDays * DAY_PX }}>
-                  <div className="text-center text-xs font-semibold text-ink/70 py-1 whitespace-nowrap">{month.label}</div>
+                <div key={i} className="border-b border-l border-line/30" style={{ width: month.totalDays * DAY_PX }}>
+                  <div className="text-center text-[11px] font-semibold uppercase tracking-wider text-muted py-1 whitespace-nowrap">{month.label}</div>
                   <div className="flex">
                     {month.weeks.map((days, wi) => (
                       <div
                         key={wi}
-                        className="text-center text-[10px] text-ink/40 border-l border-ink/10 first:border-l-0 py-0.5"
+                        className="text-center text-[10px] text-muted border-l border-line/30 first:border-l-0 py-0.5"
                         style={{ width: days * DAY_PX }}
                       >
                         {wi + 1}
@@ -291,12 +293,12 @@ export function GanttChart({ items }: GanttChartProps) {
               {gridLines.map((line, i) => (
                 <div
                   key={i}
-                  className={`pointer-events-none absolute top-0 bottom-0 w-px ${line.strong ? "bg-ink/15" : "bg-ink/8"}`}
+                  className={`pointer-events-none absolute top-0 bottom-0 w-px ${line.strong ? "bg-line/30" : "bg-line/15"}`}
                   style={{ left: STICKY_COL_PX + line.offsetPx }}
                 />
               ))}
               <div
-                className="pointer-events-none absolute top-0 bottom-0 w-px bg-primary/40 z-10"
+                className="pointer-events-none absolute top-0 bottom-0 w-px bg-cyan/80 shadow-[0_0_8px_rgb(var(--color-cyan))] z-10"
                 style={{ left: STICKY_COL_PX + todayOffsetPx }}
               />
               {sortedBars.map((bar) => {
@@ -331,18 +333,18 @@ export function GanttChart({ items }: GanttChartProps) {
                 }
 
                 return (
-                  <div key={bar.id} className="flex items-center border-b border-ink/15 h-9 relative">
+                  <div key={bar.id} className="flex items-center border-b border-line/30 h-9 relative">
                     <button
                       type="button"
                       onClick={openDetail}
-                      className="sticky left-0 z-10 bg-card shrink-0 border-r border-ink/15 px-3 flex items-center gap-2 h-full text-left hover:bg-bg"
+                      className="sticky left-0 z-10 bg-card shrink-0 border-r border-line/30 px-3 flex items-center gap-2 h-full text-left hover:bg-primary/10"
                       style={{ width: STICKY_COL_PX }}
                       title={bar.modelName}
                     >
                       <ModelThumb src={bar.modelImageUrl} alt={bar.modelName} size={THUMB_SIZE} rounded="lg" />
                       <span className="text-xs font-medium text-ink truncate">{bar.modelName}</span>
                       {bar.overdue && (
-                        <AlertTriangle size={13} strokeWidth={2.5} className="text-red shrink-0" aria-label="Kechikkan" />
+                        <AlertTriangle size={13} className="text-soft-red shrink-0" aria-label="Kechikkan" />
                       )}
                     </button>
                     <div className="relative h-full shrink-0" style={{ width: totalWidth }}>
@@ -355,7 +357,7 @@ export function GanttChart({ items }: GanttChartProps) {
                         const segWidthPx = endCell.offsetPx + endCell.widthPx - startCell.offsetPx;
                         const isLast = si === bar.segments.length - 1;
                         const overdueRing = isLast && bar.overdue ? "ring-inset ring-2 ring-ink/80" : "";
-                        const textColor = STAGE_BAR_TEXT_COLOR[segment.stage] ?? "text-white";
+                        const textColor = STAGE_BAR_TEXT;
 
                         return (
                           <div
@@ -376,15 +378,15 @@ export function GanttChart({ items }: GanttChartProps) {
                       })}
                       {activeTooltip === bar.id && (
                         <div
-                          className="absolute -top-2 -translate-y-full z-30 rounded-xl bg-primary px-3 py-2 text-xs text-white shadow-lg whitespace-nowrap"
+                          className="panel absolute -top-2 -translate-y-full z-30 border-cyan/50 px-3 py-2 text-xs text-ink shadow-lg whitespace-nowrap"
                           style={{ left: differenceInCalendarDays(bar.overallStart, rangeStart) * DAY_PX }}
                         >
                           <div className="font-semibold">{bar.modelName}</div>
-                          <div className="text-white/70">{bar.stageLabel}</div>
-                          <div className="text-white/70">
+                          <div className="text-muted">{bar.stageLabel}</div>
+                          <div className="text-muted">
                             {bar.deadline ? `Muddat: ${bar.deadlineDate!.toLocaleDateString("uz-UZ")}` : "Muddat belgilanmagan"}
                           </div>
-                          {bar.overdue && <div className="text-red font-medium">Kechikkan</div>}
+                          {bar.overdue && <div className="text-soft-red font-medium">Kechikkan</div>}
                         </div>
                       )}
                     </div>

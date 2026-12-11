@@ -4,15 +4,15 @@ export function PageHeader({ title, subtitle }: { title: string; subtitle: strin
   return (
     <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
       <div>
-        <h1 className="font-display text-2xl font-extrabold text-ink">{title}</h1>
-        <p className="mt-1 text-sm text-ink/50">{subtitle}</p>
+        <h1 className="font-display text-xl sm:text-2xl font-bold tracking-tight text-ink">{title}</h1>
+        <p className="mt-1 text-sm text-muted">{subtitle}</p>
       </div>
       <div className="flex items-center gap-2">
-        <button className="flex items-center gap-1.5 rounded-full border border-ink/10 bg-card px-4 py-2 text-sm font-medium text-ink/70 hover:bg-bg">
+        <button className="flex items-center gap-1.5 btn-secondary px-4 py-2 text-sm">
           Oxirgi 30 kun
           <ChevronDown size={14} />
         </button>
-        <button className="flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90">
+        <button className="flex items-center gap-1.5 btn-primary px-4 py-2 text-sm">
           <Filter size={14} />
           Filtrlash
         </button>

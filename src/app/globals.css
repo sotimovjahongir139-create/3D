@@ -2,41 +2,167 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Theme tokens. Every color is an "R G B" triple so Tailwind can apply alpha
+ * (e.g. bg-primary/10, border-line/35). Dark ("neon navy") is the default
+ * theme; light stays available via the navbar toggle.
+ *
+ * - primary: solid fills behind white text (>= 4.5:1 with white in both themes)
+ * - cyan:    accent text / icons / active states (bright in dark, deep in light)
+ * - muted:   secondary text and descriptions
+ * - line:    borders and dividers, used with an alpha modifier
+ * - soft-*:  status text drawn on a translucent tint of the same hue
+ */
 :root {
   color-scheme: light;
-  --color-bg: 243 244 246;
+  --color-bg: 241 245 252;
   --color-card: 255 255 255;
-  --color-ink: 17 24 39;
-  --color-primary: 124 58 237;
+  --color-ink: 15 23 42;
+  --color-muted: 87 101 125;
+  --color-line: 100 130 190;
+  --color-primary: 26 111 224;
+  --color-cyan: 3 105 161;
   --color-orange: 245 166 35;
   --color-yellow: 234 179 8;
   --color-blue: 14 165 233;
   --color-teal: 20 184 166;
   --color-green: 16 185 129;
   --color-red: 239 68 68;
+  --color-soft-red: 185 28 28;
+  --color-soft-orange: 180 83 9;
+  --color-soft-yellow: 161 98 7;
+  --color-soft-blue: 3 105 161;
+  --color-soft-teal: 15 118 110;
+  --color-soft-green: 4 120 87;
+  --glow: 0 0 0 transparent;
 }
 
 .dark {
   color-scheme: dark;
-  --color-bg: 9 13 26;
-  --color-card: 17 24 44;
-  --color-ink: 226 232 240;
-  /* Accent hues (primary/orange/blue/green/red) intentionally not overridden:
-     they're already vivid/saturated, and solid-fill buttons rely on them
-     staying dark enough for white text. Left against a dark navy surface
-     they read as glowing without any separate tuning, and every existing
-     bg-primary/bg-red/bg-blue/bg-green + text-white combo stays contrast-safe
-     in both themes. */
+  --color-bg: 7 14 51;
+  --color-card: 11 22 71;
+  --color-ink: 255 255 255;
+  --color-muted: 159 179 217;
+  --color-line: 60 120 255;
+  --color-cyan: 34 195 255;
+  --color-soft-red: 252 165 165;
+  --color-soft-orange: 252 211 77;
+  --color-soft-yellow: 253 224 71;
+  --color-soft-blue: 125 211 252;
+  --color-soft-teal: 94 234 212;
+  --color-soft-green: 110 231 183;
+  --glow: 0 0 18px rgb(30 144 255 / 0.35);
 }
 
+/* var() fallbacks keep a sans-serif face even if the next/font class
+   variables fail to resolve (otherwise the browser drops to Times). */
 body {
-  font-family: var(--font-inter), sans-serif;
+  font-family: var(--font-inter, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
   transition: background-color 0.2s ease, color 0.2s ease;
+  min-height: 100vh;
+}
+
+html.dark {
+  background-color: #050b2a;
+}
+
+.dark body {
+  background-image:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgb(30 90 220 / 0.28), transparent 70%),
+    linear-gradient(180deg, #0a1240 0%, #050b2a 100%);
+  background-attachment: fixed;
 }
 
 :focus-visible {
-  outline: 2px solid rgb(var(--color-primary));
+  outline: 2px solid rgb(var(--color-cyan));
   outline-offset: 2px;
+}
+
+/* One icon style everywhere: lucide outline icons with a thin stroke. */
+svg.lucide {
+  stroke-width: 1.5px;
+}
+
+@layer components {
+  /* Cards, panels, tables, modals */
+  .panel {
+    @apply rounded-[10px] border border-line/35 bg-card shadow-sm;
+  }
+  .dark .panel {
+    box-shadow: 0 10px 30px rgb(2 6 30 / 0.45);
+  }
+  .panel-hover {
+    @apply transition-[border-color,box-shadow] duration-200;
+  }
+  .panel-hover:hover {
+    border-color: rgb(var(--color-cyan) / 0.7);
+    box-shadow: var(--glow);
+  }
+
+  /* Buttons */
+  .btn-primary {
+    @apply rounded-full bg-primary font-semibold text-white transition-[background-color,box-shadow] hover:bg-primary/90 disabled:opacity-60;
+  }
+  .dark .btn-primary {
+    box-shadow: 0 0 14px rgb(30 144 255 / 0.35);
+  }
+  .dark .btn-primary:hover {
+    box-shadow: 0 0 22px rgb(34 195 255 / 0.5);
+  }
+  .btn-secondary {
+    @apply rounded-full border border-primary/70 bg-transparent font-medium text-ink transition-[border-color,background-color,box-shadow] hover:border-cyan hover:bg-primary/10 disabled:opacity-60;
+  }
+  .dark .btn-secondary:hover {
+    box-shadow: var(--glow);
+  }
+  .btn-success {
+    @apply rounded-full border border-green/40 bg-green/15 font-semibold text-soft-green transition-colors hover:bg-green/25 disabled:opacity-60;
+  }
+  .btn-danger {
+    @apply rounded-full font-semibold text-white transition-colors disabled:opacity-60;
+    background-color: #dc2626;
+  }
+  .btn-danger:hover {
+    background-color: #b91c1c;
+  }
+  .icon-btn {
+    @apply rounded-full p-2 text-muted transition-colors hover:bg-primary/10 hover:text-cyan;
+  }
+
+  /* Inputs, selects, search */
+  .field {
+    @apply rounded-lg border border-line/35 bg-bg text-ink placeholder:text-muted/70 transition-[border-color,box-shadow] focus:border-cyan focus:outline-none;
+  }
+  .dark .field:focus {
+    box-shadow: 0 0 0 3px rgb(34 195 255 / 0.15);
+  }
+
+  /* Tables and queue lists */
+  .table-head {
+    @apply border-b border-line/25 text-left text-[11px] font-semibold uppercase tracking-wider text-muted;
+  }
+  .table-head th {
+    @apply whitespace-nowrap;
+  }
+  .table-row {
+    @apply border-b border-line/15 transition-colors last:border-0 hover:bg-primary/[0.06];
+  }
+
+  /* Modal backdrop (never derive it from --color-ink: that is white in dark) */
+  .modal-backdrop {
+    @apply fixed inset-0 flex items-center justify-center bg-slate-950/60 px-4 backdrop-blur-sm;
+  }
+
+  /* Accent icon: cyan with a soft glow in dark mode */
+  .icon-glow {
+    @apply text-cyan;
+  }
+  .dark .icon-glow {
+    filter: drop-shadow(0 0 4px rgb(34 195 255 / 0.55));
+  }
+  .icon-tile {
+    @apply flex shrink-0 items-center justify-center rounded-lg border border-cyan/30 bg-cyan/10;
+  }
 }
 
 @layer utilities {

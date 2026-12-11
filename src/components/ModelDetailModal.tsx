@@ -23,7 +23,7 @@ function ModelDetailPhoto({ src, alt }: { src: string | null; alt: string }) {
   if (!src || failed) {
     return (
       <div className="flex h-56 w-full items-center justify-center rounded-t-3xl bg-bg text-ink/30">
-        <ImageIcon size={40} strokeWidth={1.5} />
+        <ImageIcon size={40} />
       </div>
     );
   }
@@ -41,9 +41,9 @@ export function ModelDetailModal({ detail, onClose }: { detail: ModelDetail | nu
   const status = itemStatus(detail.deadline ? new Date(detail.deadline) : null, detail.currentStage);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-ink/40 px-4" onClick={onClose}>
+    <div className="modal-backdrop z-40" onClick={onClose}>
       <div
-        className="relative w-full max-w-sm overflow-hidden rounded-3xl bg-card shadow-lg"
+        className="relative w-full max-w-sm overflow-hidden panel shadow-lg"
         onClick={(e) => e.stopPropagation()}
       >
         <button
@@ -59,26 +59,26 @@ export function ModelDetailModal({ detail, onClose }: { detail: ModelDetail | nu
         <div className="p-6">
           <div className="mb-5 text-center">
             <h3 className="font-display text-lg font-bold text-ink leading-tight">{detail.name}</h3>
-            {detail.category && <div className="mt-0.5 text-xs text-ink/40">{detail.category}</div>}
+            {detail.category && <div className="mt-0.5 text-xs text-muted">{detail.category}</div>}
           </div>
 
           <div className="space-y-3 text-sm">
             <div className="flex items-center justify-between">
-              <span className="text-ink/50">Bosqich</span>
+              <span className="text-muted">Bosqich</span>
               <StageBadge stage={detail.currentStage} />
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-ink/50">Holat</span>
+              <span className="text-muted">Holat</span>
               <StatusBadge label={status.label} tone={status.tone} />
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-ink/50">Boshlangan sana</span>
+              <span className="text-muted">Boshlangan sana</span>
               <span className="text-ink font-medium">
                 {detail.stageStart ? format(new Date(detail.stageStart), "dd.MM.yyyy") : "—"}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-ink/50">Muddat</span>
+              <span className="text-muted">Muddat</span>
               <span className="text-ink font-medium">
                 {detail.deadline ? format(new Date(detail.deadline), "dd.MM.yyyy") : "—"}
               </span>

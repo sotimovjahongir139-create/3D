@@ -1,8 +1,8 @@
 export const STAGE_LABELS: Record<string, string> = {
-  stage_umarxon: "Umarxon",
+  stage_umarxon: "Modeller",
   stage_3d: "3D",
   stage_mold: "Qolip",
-  stage_tayorlash: "Sotuvga tayorlash",
+  stage_tayorlash: "Ishlab chiqarish",
   stage_sales: "Sotuv",
 };
 

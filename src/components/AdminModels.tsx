@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { format } from "date-fns";
-import { Pencil, Trash2, ImagePlus, Workflow, X } from "lucide-react";
+import { Pencil, Trash2, ImagePlus, Workflow, X, Inbox } from "lucide-react";
 import { StageBadge } from "@/components/StageBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TableCard } from "@/components/TableCard";
@@ -32,10 +32,10 @@ const SORT_OPTIONS = [
 ];
 
 const STAGE_OPTIONS = [
-  { value: "umarxon", label: "Umarxon" },
+  { value: "umarxon", label: "Modeller" },
   { value: "3d", label: "3D" },
   { value: "mold", label: "Qolip" },
-  { value: "tayorlash", label: "Sotuvga tayorlash" },
+  { value: "tayorlash", label: "Ishlab chiqarish" },
   { value: "sales", label: "Sotuv" },
 ];
 
@@ -345,25 +345,25 @@ export function AdminModels() {
 
       <form
         onSubmit={handleCreate}
-        className="bg-card rounded-3xl shadow-sm p-5 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end"
+        className="panel p-5 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end"
       >
         {formError && (
-          <div className="sm:col-span-6 rounded-xl bg-red/10 px-3 py-2 text-xs font-medium text-red">{formError}</div>
+          <div className="sm:col-span-6 rounded-xl bg-red/10 px-3 py-2 text-xs font-medium text-soft-red">{formError}</div>
         )}
         <div className="sm:col-span-1">
-          <label className="block text-xs font-medium text-ink/60 mb-1.5">Rasm</label>
+          <label className="block text-xs font-medium text-muted mb-1.5">Rasm</label>
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-dashed border-ink/20 bg-bg text-ink/40 hover:border-primary hover:text-primary"
+            className="flex h-16 w-16 items-center justify-center overflow-hidden rounded-xl border border-dashed border-line/50 bg-bg text-muted hover:border-cyan hover:text-cyan"
           >
             {imagePreview ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={imagePreview} alt="" className="h-full w-full object-cover" />
             ) : imageFile ? (
-              <span className="text-[10px] font-semibold text-primary">HEIC</span>
+              <span className="text-[10px] font-semibold text-cyan">HEIC</span>
             ) : (
-              <ImagePlus size={18} strokeWidth={1.75} />
+              <ImagePlus size={18} />
             )}
           </button>
           <input
@@ -375,14 +375,14 @@ export function AdminModels() {
           />
           {imageError && (
             <div className="mt-1">
-              <p className="text-[11px] font-medium text-red">{imageError}</p>
+              <p className="text-[11px] font-medium text-soft-red">{imageError}</p>
               <button
                 type="button"
                 onClick={() => {
                   setImageError(null);
                   setFormError(null);
                 }}
-                className="text-[11px] font-medium text-ink/50 underline hover:text-ink"
+                className="text-[11px] font-medium text-muted underline hover:text-ink"
               >
                 Rasmsiz davom etish
               </button>
@@ -390,20 +390,20 @@ export function AdminModels() {
           )}
         </div>
         <div className="sm:col-span-1">
-          <label className="block text-xs font-medium text-ink/60 mb-1.5">Model nomi</label>
+          <label className="block text-xs font-medium text-muted mb-1.5">Model nomi</label>
           <input
             value={name}
             onChange={(e) => setName(e.target.value)}
             required
-            className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="w-full field px-3 py-2 text-sm"
           />
         </div>
         <div className="sm:col-span-1">
-          <label className="block text-xs font-medium text-ink/60 mb-1.5">Bosqich</label>
+          <label className="block text-xs font-medium text-muted mb-1.5">Bosqich</label>
           <select
             value={stage}
             onChange={(e) => setStage(e.target.value)}
-            className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="w-full field px-3 py-2 text-sm"
           >
             {STAGE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -413,28 +413,28 @@ export function AdminModels() {
           </select>
         </div>
         <div className="sm:col-span-1">
-          <label className="block text-xs font-medium text-ink/60 mb-1.5">Bosqichga tushgan sana</label>
+          <label className="block text-xs font-medium text-muted mb-1.5">Bosqichga tushgan sana</label>
           <input
             type="date"
             value={stageStart}
             onChange={(e) => setStageStart(e.target.value)}
-            className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="w-full field px-3 py-2 text-sm"
           />
         </div>
         <div className="sm:col-span-1">
-          <label className="block text-xs font-medium text-ink/60 mb-1.5">Muddat</label>
+          <label className="block text-xs font-medium text-muted mb-1.5">Muddat</label>
           <input
             type="date"
             value={deadline}
             onChange={(e) => setDeadline(e.target.value)}
-            className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2 text-sm focus:border-primary focus:outline-none"
+            className="w-full field px-3 py-2 text-sm"
           />
         </div>
         <div className="sm:col-span-1">
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-full bg-primary py-2.5 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-60"
+            className="w-full btn-primary py-2.5 text-sm"
           >
             {submitting ? "Yuklanmoqda..." : "Qo'shish"}
           </button>
@@ -452,7 +452,7 @@ export function AdminModels() {
       >
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-wide text-ink/40">
+            <tr className="table-head">
               <th className="px-5 py-3 font-medium">Model</th>
               <th className="px-5 py-3 font-medium">Bosqich</th>
               <th className="px-5 py-3 font-medium">Boshlangan sana</th>
@@ -465,7 +465,7 @@ export function AdminModels() {
             {visibleRows.map(({ model, item }) => {
               const status = itemStatus(item.deadline ? new Date(item.deadline) : null, item.currentStage);
               return (
-                <tr key={item.id} className="border-b border-ink/5 last:border-0 h-[60px]">
+                <tr key={item.id} className="table-row h-[60px]">
                   <td className="px-5 py-3">
                     <button
                       type="button"
@@ -484,7 +484,7 @@ export function AdminModels() {
                       <ModelThumb src={model.imageUrl} alt={model.name} size={44} rounded="lg" />
                       <div>
                         <div className="font-medium text-ink">{model.name}</div>
-                        {model.category && <div className="text-xs text-ink/40">{model.category}</div>}
+                        {model.category && <div className="text-xs text-muted">{model.category}</div>}
                       </div>
                     </button>
                   </td>
@@ -506,9 +506,9 @@ export function AdminModels() {
                         onClick={() => setEditingModel({ id: model.id, name: model.name, imageUrl: model.imageUrl })}
                         aria-label="Rasmni tahrirlash"
                         title="Rasmni tahrirlash"
-                        className="rounded-full p-2 text-ink/40 hover:bg-bg hover:text-primary"
+                        className="icon-btn"
                       >
-                        <ImagePlus size={15} strokeWidth={1.75} />
+                        <ImagePlus size={15} />
                       </button>
                       <button
                         onClick={() => {
@@ -517,9 +517,9 @@ export function AdminModels() {
                         }}
                         aria-label="Bosqichni o'zgartirish"
                         title="Bosqichni o'zgartirish"
-                        className="rounded-full p-2 text-ink/40 hover:bg-bg hover:text-primary"
+                        className="icon-btn"
                       >
-                        <Workflow size={15} strokeWidth={1.75} />
+                        <Workflow size={15} />
                       </button>
                       <button
                         onClick={() => {
@@ -528,17 +528,17 @@ export function AdminModels() {
                         }}
                         aria-label="Muddatni tahrirlash"
                         title="Muddatni tahrirlash"
-                        className="rounded-full p-2 text-ink/40 hover:bg-bg hover:text-primary"
+                        className="icon-btn"
                       >
-                        <Pencil size={15} strokeWidth={1.75} />
+                        <Pencil size={15} />
                       </button>
                       <button
                         onClick={() => setDeletingModel({ id: model.id, name: model.name })}
                         aria-label="O'chirish"
                         title="O'chirish"
-                        className="rounded-full p-2 text-ink/40 hover:bg-red/10 hover:text-red"
+                        className="rounded-full p-2 text-muted hover:bg-red/10 hover:text-soft-red"
                       >
-                        <Trash2 size={15} strokeWidth={1.75} />
+                        <Trash2 size={15} />
                       </button>
                     </div>
                   </td>
@@ -547,7 +547,8 @@ export function AdminModels() {
             })}
             {visibleRows.length === 0 && (
               <tr>
-                <td colSpan={6} className="px-5 py-10 text-center text-sm text-ink/40">
+                <td colSpan={6} className="px-5 py-10 text-center text-sm text-muted">
+                  <Inbox size={28} className="icon-glow mx-auto mb-2" />
                   Modellar yo&apos;q
                 </td>
               </tr>
@@ -557,8 +558,8 @@ export function AdminModels() {
       </TableCard>
 
       {editingModel && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 px-4">
-          <div className="w-full max-w-sm rounded-3xl bg-card p-6 shadow-lg">
+        <div className="modal-backdrop z-30">
+          <div className="w-full max-w-sm panel p-6 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-display font-bold text-ink">Rasmni tahrirlash</h3>
               <button
@@ -570,7 +571,7 @@ export function AdminModels() {
                   if (editFileInputRef.current) editFileInputRef.current.value = "";
                 }}
                 aria-label="Yopish"
-                className="rounded-full p-1.5 text-ink/40 hover:bg-bg hover:text-ink"
+                className="icon-btn p-1.5"
               >
                 <X size={16} />
               </button>
@@ -579,17 +580,17 @@ export function AdminModels() {
             <button
               type="button"
               onClick={() => editFileInputRef.current?.click()}
-              className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-dashed border-ink/20 bg-bg text-ink/40 hover:border-primary hover:text-primary"
+              className="flex h-20 w-20 items-center justify-center overflow-hidden rounded-xl border border-dashed border-line/50 bg-bg text-muted hover:border-cyan hover:text-cyan"
             >
               {editImagePreview ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={editImagePreview} alt="" className="h-full w-full object-cover" />
               ) : editImageFile ? (
-                <span className="text-[10px] font-semibold text-primary">HEIC</span>
+                <span className="text-[10px] font-semibold text-cyan">HEIC</span>
               ) : editingModel.imageUrl ? (
                 <ModelThumb src={editingModel.imageUrl} alt={editingModel.name} size={80} rounded="lg" />
               ) : (
-                <ImagePlus size={22} strokeWidth={1.75} />
+                <ImagePlus size={22} />
               )}
             </button>
             <input
@@ -599,7 +600,7 @@ export function AdminModels() {
               onChange={handleEditImageFileChange}
               className="hidden"
             />
-            {editImageError && <p className="mt-1.5 text-[11px] font-medium text-red">{editImageError}</p>}
+            {editImageError && <p className="mt-1.5 text-[11px] font-medium text-soft-red">{editImageError}</p>}
             <div className="mt-5 flex justify-end gap-2">
               <button
                 onClick={() => {
@@ -609,14 +610,14 @@ export function AdminModels() {
                   setEditImageError(null);
                   if (editFileInputRef.current) editFileInputRef.current.value = "";
                 }}
-                className="rounded-full border border-ink/10 px-4 py-2 text-sm font-medium text-ink/70 hover:bg-bg"
+                className="btn-secondary px-4 py-2 text-sm"
               >
                 Bekor qilish
               </button>
               <button
                 onClick={handleEditImageSave}
                 disabled={editImageSubmitting || !!editImageError}
-                className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-60"
+                className="btn-primary px-4 py-2 text-sm"
               >
                 {editImageSubmitting ? "Saqlanmoqda..." : "Saqlash"}
               </button>
@@ -626,35 +627,35 @@ export function AdminModels() {
       )}
 
       {editingItemId && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 px-4">
-          <div className="w-full max-w-sm rounded-3xl bg-card p-6 shadow-lg">
+        <div className="modal-backdrop z-30">
+          <div className="w-full max-w-sm panel p-6 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-display font-bold text-ink">Muddatni tahrirlash</h3>
               <button
                 onClick={() => setEditingItemId(null)}
                 aria-label="Yopish"
-                className="rounded-full p-1.5 text-ink/40 hover:bg-bg hover:text-ink"
+                className="icon-btn p-1.5"
               >
                 <X size={16} />
               </button>
             </div>
-            <label className="block text-xs font-medium text-ink/60 mb-1.5">Yangi muddat</label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Yangi muddat</label>
             <input
               type="date"
               value={editDeadlineValue}
               onChange={(e) => setEditDeadlineValue(e.target.value)}
-              className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className="w-full field px-3 py-2 text-sm"
             />
             <div className="mt-5 flex justify-end gap-2">
               <button
                 onClick={() => setEditingItemId(null)}
-                className="rounded-full border border-ink/10 px-4 py-2 text-sm font-medium text-ink/70 hover:bg-bg"
+                className="btn-secondary px-4 py-2 text-sm"
               >
                 Bekor qilish
               </button>
               <button
                 onClick={handleDeadlineSave}
-                className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90"
+                className="btn-primary px-4 py-2 text-sm"
               >
                 Saqlash
               </button>
@@ -664,24 +665,24 @@ export function AdminModels() {
       )}
 
       {editingStageItem && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 px-4">
-          <div className="w-full max-w-sm rounded-3xl bg-card p-6 shadow-lg">
+        <div className="modal-backdrop z-30">
+          <div className="w-full max-w-sm panel p-6 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-display font-bold text-ink">Bosqichni o&apos;zgartirish</h3>
               <button
                 onClick={() => setEditingStageItem(null)}
                 aria-label="Yopish"
-                className="rounded-full p-1.5 text-ink/40 hover:bg-bg hover:text-ink"
+                className="icon-btn p-1.5"
               >
                 <X size={16} />
               </button>
             </div>
             <p className="mb-3 text-sm text-ink/70">{editingStageItem.name}</p>
-            <label className="block text-xs font-medium text-ink/60 mb-1.5">Yangi bosqich</label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Yangi bosqich</label>
             <select
               value={editStageValue}
               onChange={(e) => setEditStageValue(e.target.value)}
-              className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className="w-full field px-3 py-2 text-sm"
             >
               {STAGE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -692,14 +693,14 @@ export function AdminModels() {
             <div className="mt-5 flex justify-end gap-2">
               <button
                 onClick={() => setEditingStageItem(null)}
-                className="rounded-full border border-ink/10 px-4 py-2 text-sm font-medium text-ink/70 hover:bg-bg"
+                className="btn-secondary px-4 py-2 text-sm"
               >
                 Bekor qilish
               </button>
               <button
                 onClick={handleStageSave}
                 disabled={editStageSubmitting}
-                className="rounded-full bg-primary px-4 py-2 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-60"
+                className="btn-primary px-4 py-2 text-sm"
               >
                 {editStageSubmitting ? "Saqlanmoqda..." : "Saqlash"}
               </button>
@@ -709,14 +710,14 @@ export function AdminModels() {
       )}
 
       {deletingModel && (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-ink/40 px-4">
-          <div className="w-full max-w-sm rounded-3xl bg-card p-6 shadow-lg">
+        <div className="modal-backdrop z-30">
+          <div className="w-full max-w-sm panel p-6 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="font-display font-bold text-ink">O&apos;chirish</h3>
               <button
                 onClick={() => setDeletingModel(null)}
                 aria-label="Yopish"
-                className="rounded-full p-1.5 text-ink/40 hover:bg-bg hover:text-ink"
+                className="icon-btn p-1.5"
               >
                 <X size={16} />
               </button>
@@ -727,14 +728,14 @@ export function AdminModels() {
             <div className="mt-5 flex justify-end gap-2">
               <button
                 onClick={() => setDeletingModel(null)}
-                className="rounded-full border border-ink/10 px-4 py-2 text-sm font-medium text-ink/70 hover:bg-bg"
+                className="btn-secondary px-4 py-2 text-sm"
               >
                 Yo&apos;q
               </button>
               <button
                 onClick={handleDeleteConfirm}
                 disabled={deleting}
-                className="rounded-full bg-red px-4 py-2 text-sm font-semibold text-white hover:bg-red/90 disabled:opacity-60"
+                className="btn-danger px-4 py-2 text-sm"
               >
                 {deleting ? "O'chirilmoqda..." : "Ha"}
               </button>

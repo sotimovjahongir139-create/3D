@@ -21,7 +21,7 @@ export function ModelThumb({ src, alt, size, rounded = "lg" }: ModelThumbProps) 
         className={`flex shrink-0 items-center justify-center bg-bg text-ink/30 ${shapeClass}`}
         style={{ width: size, height: size }}
       >
-        <ImageIcon size={Math.round(size * 0.45)} strokeWidth={1.75} />
+        <ImageIcon size={Math.round(size * 0.45)} />
       </span>
     );
   }

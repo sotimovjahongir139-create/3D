@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { format } from "date-fns";
+import { Inbox } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TableCard } from "@/components/TableCard";
 import { PageHeader } from "@/components/PageHeader";
@@ -118,7 +119,7 @@ export function SalesBoard() {
       >
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-wide text-ink/40">
+            <tr className="table-head">
               <th className="px-5 py-3 font-medium">Model</th>
               <th className="px-5 py-3 font-medium">Holat</th>
               <th className="px-5 py-3 font-medium"></th>
@@ -126,7 +127,7 @@ export function SalesBoard() {
           </thead>
           <tbody>
             {visibleItems.map((item) => (
-              <tr key={item.id} className="border-b border-ink/5 last:border-0 h-[56px]">
+              <tr key={item.id} className="table-row h-[56px]">
                 <td className="px-5 py-3">
                   <button
                     type="button"
@@ -145,7 +146,7 @@ export function SalesBoard() {
                     <ModelThumb src={item.model.imageUrl} alt={item.model.name} size={44} rounded="full" />
                     <div>
                       <div className="font-medium text-ink">{item.model.name}</div>
-                      {item.model.category && <div className="text-xs text-ink/40">{item.model.category}</div>}
+                      {item.model.category && <div className="text-xs text-muted">{item.model.category}</div>}
                     </div>
                   </button>
                 </td>
@@ -160,7 +161,7 @@ export function SalesBoard() {
                   {!item.sampleSent && (
                     <button
                       onClick={() => toggleSample(item.id)}
-                      className="rounded-full bg-blue px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-blue/90"
+                      className="btn-primary px-3.5 py-1.5 text-xs"
                     >
                       Namuna yuborildi
                     </button>
@@ -170,7 +171,8 @@ export function SalesBoard() {
             ))}
             {visibleItems.length === 0 && (
               <tr>
-                <td colSpan={3} className="px-5 py-10 text-center text-sm text-ink/40">
+                <td colSpan={3} className="px-5 py-10 text-center text-sm text-muted">
+                  <Inbox size={28} className="icon-glow mx-auto mb-2" />
                   Sotuv bosqichida bandlar yo&apos;q
                 </td>
               </tr>
@@ -184,24 +186,24 @@ export function SalesBoard() {
 
         <form
           onSubmit={handleAddProposal}
-          className="bg-card rounded-3xl shadow-sm p-5 mb-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
+          className="panel p-5 mb-4 grid grid-cols-1 sm:grid-cols-4 gap-3 items-end"
         >
           <div>
-            <label className="block text-xs font-medium text-ink/60 mb-1.5">Mijoz nomi</label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Mijoz nomi</label>
             <input
               value={clientName}
               onChange={(e) => setClientName(e.target.value)}
               required
-              className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className="w-full field px-3 py-2 text-sm"
             />
           </div>
           <div>
-            <label className="block text-xs font-medium text-ink/60 mb-1.5">Model</label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Model</label>
             <select
               value={productionItemId}
               onChange={(e) => setProductionItemId(e.target.value)}
               required
-              className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className="w-full field px-3 py-2 text-sm"
             >
               <option value="">Tanlang</option>
               {items.map((item) => (
@@ -212,11 +214,11 @@ export function SalesBoard() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-medium text-ink/60 mb-1.5">Holat</label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Holat</label>
             <select
               value={status}
               onChange={(e) => setStatus(e.target.value)}
-              className="w-full rounded-xl border border-ink/10 bg-bg px-3 py-2 text-sm focus:border-primary focus:outline-none"
+              className="w-full field px-3 py-2 text-sm"
             >
               {Object.entries(PROPOSAL_STATUS_LABELS).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -229,7 +231,7 @@ export function SalesBoard() {
             <button
               type="submit"
               disabled={submitting}
-              className="w-full rounded-full bg-primary py-2.5 text-sm font-semibold text-white hover:bg-primary/90 disabled:opacity-60"
+              className="w-full btn-primary py-2.5 text-sm"
             >
               Qo&apos;shish
             </button>
@@ -247,7 +249,7 @@ export function SalesBoard() {
         >
           <table className="w-full text-sm">
             <thead>
-              <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-wide text-ink/40">
+              <tr className="table-head">
                 <th className="px-5 py-3 font-medium">Mijoz</th>
                 <th className="px-5 py-3 font-medium">Model</th>
                 <th className="px-5 py-3 font-medium">Sana</th>
@@ -256,7 +258,7 @@ export function SalesBoard() {
             </thead>
             <tbody>
               {visibleProposals.map((p) => (
-                <tr key={p.id} className="border-b border-ink/5 last:border-0 h-[56px]">
+                <tr key={p.id} className="table-row h-[56px]">
                   <td className="px-5 py-3 font-medium text-ink">{p.clientName}</td>
                   <td className="px-5 py-3 text-ink/70">{p.productionItem.model.name}</td>
                   <td className="px-5 py-3 text-ink/70">{format(new Date(p.date), "dd.MM.yyyy")}</td>
@@ -270,7 +272,8 @@ export function SalesBoard() {
               ))}
               {visibleProposals.length === 0 && (
                 <tr>
-                  <td colSpan={4} className="px-5 py-10 text-center text-sm text-ink/40">
+                  <td colSpan={4} className="px-5 py-10 text-center text-sm text-muted">
+                    <Inbox size={28} className="icon-glow mx-auto mb-2" />
                     Takliflar yo&apos;q
                   </td>
                 </tr>

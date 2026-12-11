@@ -17,7 +17,7 @@ export async function POST(req: NextRequest, { params }: { params: { id: string 
     return NextResponse.json({ error: "Topilmadi" }, { status: 404 });
   }
 
-  // Umarxon and Sotuvga tayorlash have no dedicated department role - only
+  // Modeller and Ishlab chiqarish have no dedicated department role - only
   // admin can finish those. Existing stages keep requiring their own
   // department role, unaffected.
   const requiredRole = STAGE_ROLE[item.currentStage];

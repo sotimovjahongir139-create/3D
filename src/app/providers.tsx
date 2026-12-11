@@ -7,8 +7,9 @@ type Theme = "light" | "dark";
 
 const THEME_STORAGE_KEY = "arkon-theme";
 
+// Dark ("neon navy") is the default; light applies only if the user picked it.
 const ThemeContext = createContext<{ theme: Theme; toggleTheme: () => void }>({
-  theme: "light",
+  theme: "dark",
   toggleTheme: () => {},
 });
 
@@ -17,7 +18,7 @@ export function useTheme() {
 }
 
 function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setTheme] = useState<Theme>("light");
+  const [theme, setTheme] = useState<Theme>("dark");
 
   useEffect(() => {
     const stored = localStorage.getItem(THEME_STORAGE_KEY);

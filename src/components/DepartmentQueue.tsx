@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { format } from "date-fns";
+import { Inbox } from "lucide-react";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TableCard } from "@/components/TableCard";
 import { PageHeader } from "@/components/PageHeader";
@@ -18,10 +19,10 @@ type Item = {
 };
 
 const TITLES: Record<string, { title: string; subtitle: string }> = {
-  umarxon: { title: "Umarxon bo'limi", subtitle: "Umarxon bosqichidagi bandlar navbati" },
+  umarxon: { title: "Modeller bo'limi", subtitle: "Modeller bosqichidagi bandlar navbati" },
   "3d": { title: "3D bo'limi", subtitle: "3D bosqichidagi bandlar navbati" },
   mold: { title: "Qolip bo'limi", subtitle: "Qolip bosqichidagi bandlar navbati" },
-  tayorlash: { title: "Sotuvga tayorlash bo'limi", subtitle: "Sotuvga tayorlash bosqichidagi bandlar navbati" },
+  tayorlash: { title: "Ishlab chiqarish bo'limi", subtitle: "Ishlab chiqarish bosqichidagi bandlar navbati" },
 };
 
 const SORT_OPTIONS = [
@@ -81,7 +82,7 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
       >
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-ink/5 text-left text-xs uppercase tracking-wide text-ink/40">
+            <tr className="table-head">
               <th className="px-5 py-3 font-medium">Model</th>
               <th className="px-5 py-3 font-medium">Bosqichga tushgan sana</th>
               <th className="px-5 py-3 font-medium">Muddat</th>
@@ -93,7 +94,7 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
             {visibleItems.map((item) => {
               const status = itemStatus(item.deadline ? new Date(item.deadline) : null, item.currentStage);
               return (
-                <tr key={item.id} className="border-b border-ink/5 last:border-0 h-[56px]">
+                <tr key={item.id} className="table-row h-[56px]">
                   <td className="px-5 py-3">
                     <button
                       type="button"
@@ -112,7 +113,7 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
                       <ModelThumb src={item.model.imageUrl} alt={item.model.name} size={44} rounded="full" />
                       <div>
                         <div className="font-medium text-ink">{item.model.name}</div>
-                        {item.model.category && <div className="text-xs text-ink/40">{item.model.category}</div>}
+                        {item.model.category && <div className="text-xs text-muted">{item.model.category}</div>}
                       </div>
                     </button>
                   </td>
@@ -129,7 +130,7 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
                     <button
                       onClick={() => handleFinish(item.id)}
                       disabled={finishingId === item.id}
-                      className="rounded-full bg-green px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-green/90 disabled:opacity-60"
+                      className="btn-success px-3.5 py-1.5 text-xs"
                     >
                       Bajarildi
                     </button>
@@ -139,7 +140,8 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
             })}
             {visibleItems.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-5 py-10 text-center text-sm text-ink/40">
+                <td colSpan={5} className="px-5 py-10 text-center text-sm text-muted">
+                  <Inbox size={28} className="icon-glow mx-auto mb-2" />
                   Navbatda bandlar yo&apos;q
                 </td>
               </tr>

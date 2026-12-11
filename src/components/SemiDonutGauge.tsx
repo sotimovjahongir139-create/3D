@@ -20,12 +20,12 @@ export function SemiDonutGauge({ percentage }: { percentage: number }) {
   return (
     <div className="flex flex-col items-center">
       <svg viewBox="0 0 200 115" className="w-full max-w-[220px]">
-        <path d={describeArc(cx, cy, r, 180, 360)} className="stroke-ink/10" strokeWidth={16} fill="none" strokeLinecap="round" />
-        <path d={describeArc(cx, cy, r, 180, angle)} className="stroke-primary" strokeWidth={16} fill="none" strokeLinecap="round" />
+        <path d={describeArc(cx, cy, r, 180, 360)} className="stroke-line/20" strokeWidth={16} fill="none" strokeLinecap="round" />
+        <path d={describeArc(cx, cy, r, 180, angle)} className="stroke-cyan [filter:drop-shadow(0_0_6px_rgb(var(--color-cyan)/0.6))]" strokeWidth={16} fill="none" strokeLinecap="round" />
       </svg>
       <div className="-mt-10 text-center">
-        <div className="font-display text-3xl font-extrabold text-ink">{Math.round(pct)}%</div>
-        <div className="text-xs text-ink/50">bajarildi</div>
+        <div className="font-display text-3xl font-bold text-ink">{Math.round(pct)}%</div>
+        <div className="text-xs text-muted">bajarildi</div>
       </div>
     </div>
   );
