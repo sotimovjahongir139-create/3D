@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { addDays, addMonths, differenceInCalendarDays, endOfMonth, max as maxDate, min as minDate, parseISO, startOfDay, startOfMonth, subMonths } from "date-fns";
-import { AlertTriangle, History, Inbox } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { addDays, addMonths, differenceInCalendarDays, endOfMonth, format, isSameDay, max as maxDate, min as minDate, parseISO, startOfDay, startOfMonth, subMonths } from "date-fns";
+import { AlertTriangle, CalendarDays, History, Inbox, X } from "lucide-react";
 import { STAGE_LABELS } from "@/lib/labels";
 import { ModelThumb } from "@/components/ModelThumb";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
@@ -18,15 +18,45 @@ type GanttItem = {
 
 type GanttChartProps = {
   items: GanttItem[];
+  /** Admin only: current-stage blocks can be dragged to a new week to change Muddat. */
+  canEdit?: boolean;
+  /** Called after a new deadline is saved, so the parent can refetch its data. */
+  onDeadlineSaved?: () => void;
 };
 
-type Segment = { stage: string; start: Date; end: Date };
-type WeekCell = { start: Date; end: Date; offsetPx: number; widthPx: number };
+// itemId is set only on a ProductionItem's *current*-stage segment: that is the
+// one segment whose end is the item's deadline (Muddat), so it is the only one
+// that can be rescheduled. Finished stages come from StageLog and are history.
+type Segment = { stage: string; start: Date; end: Date; itemId?: string; stageStart?: Date | null; deadline?: Date | null };
+type WeekCell = { start: Date; end: Date; offsetPx: number; widthPx: number; monthLabel: string; weekNo: number };
+
+type DragState = { barId: string; segIdx: number; dx: number };
+type PendingDrop = {
+  barId: string;
+  segIdx: number;
+  itemId: string;
+  cellIdx: number;
+  stageStart: Date | null;
+  currentDeadline: Date | null;
+  x: number;
+  y: number;
+};
 
 const UZ_MONTHS = [
   "Yanvar", "Fevral", "Mart", "Aprel", "May", "Iyun",
   "Iyul", "Avgust", "Sentabr", "Oktabr", "Noyabr", "Dekabr",
 ];
+
+// date-fns getDay(): 0 = Sunday
+const UZ_WEEKDAYS = ["Yakshanba", "Dushanba", "Seshanba", "Chorshanba", "Payshanba", "Juma", "Shanba"];
+
+// Pointer must travel this far before a press becomes a drag; a shorter press
+// is still a click that opens the model detail modal.
+const DRAG_THRESHOLD_PX = 4;
+const AUTO_SCROLL_EDGE_PX = 40;
+const AUTO_SCROLL_STEP_PX = 16;
+const POPOVER_WIDTH_PX = 248;
+const SAVE_ERROR = "Muddatni saqlab bo'lmadi. Qaytadan urinib ko'ring.";
 
 const STAGE_BAR_COLOR: Record<string, string> = {
   stage_umarxon: "bg-yellow",
@@ -51,12 +81,40 @@ const THUMB_SIZE = 26;
 const BACK_MONTHS = 1;
 const FORWARD_MONTHS = 3;
 
-export function GanttChart({ items }: GanttChartProps) {
+export function GanttChart({ items, canEdit = false, onDeadlineSaved }: GanttChartProps) {
   const [showFullHistory, setShowFullHistory] = useState(false);
   const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<ModelDetail | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const today = useMemo(() => startOfDay(new Date()), []);
+
+  // Drag-to-reschedule state. dragStartRef holds the raw press (not yet a drag
+  // until it passes DRAG_THRESHOLD_PX); drag drives rendering once it is one.
+  const dragStartRef = useRef<{ barId: string; segIdx: number; itemId: string; stageStart: Date | null; currentDeadline: Date | null; originX: number } | null>(null);
+  const suppressClickRef = useRef(false);
+  const [drag, setDrag] = useState<DragState | null>(null);
+  const [hoverCell, setHoverCell] = useState<number | null>(null);
+  const [pending, setPending] = useState<PendingDrop | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  // A saved deadline is applied locally right away so the block moves without
+  // waiting for the parent's refetch; cleared once fresh items arrive.
+  const [overrides, setOverrides] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    setOverrides({});
+  }, [items]);
+
+  useEffect(() => {
+    if (!saveError) return;
+    const t = setTimeout(() => setSaveError(null), 6000);
+    return () => clearTimeout(t);
+  }, [saveError]);
+
+  const effectiveItems = useMemo(
+    () => items.map((item) => (overrides[item.id] ? { ...item, deadline: overrides[item.id] } : item)),
+    [items, overrides]
+  );
 
   const bars = useMemo(() => {
     // Multiple ProductionItem records can share the same model name (separate
@@ -65,7 +123,7 @@ export function GanttChart({ items }: GanttChartProps) {
     // name into one row, combining all of their segments - one row per model
     // name, not one row per database record.
     const groups = new Map<string, GanttItem[]>();
-    items.forEach((item) => {
+    effectiveItems.forEach((item) => {
       const key = item.model.name;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key)!.push(item);
@@ -97,10 +155,10 @@ export function GanttChart({ items }: GanttChartProps) {
         // single-point marker at whichever one date is actually known instead.
         if (explicitStart && itemDeadline) {
           const end = itemDeadline > explicitStart ? itemDeadline : addDays(explicitStart, 1);
-          segments.push({ stage: item.currentStage, start: explicitStart, end });
+          segments.push({ stage: item.currentStage, start: explicitStart, end, itemId: item.id, stageStart: explicitStart, deadline: itemDeadline });
         } else if (explicitStart || itemDeadline) {
           const onlyDate = (explicitStart ?? itemDeadline)!;
-          segments.push({ stage: item.currentStage, start: onlyDate, end: onlyDate });
+          segments.push({ stage: item.currentStage, start: onlyDate, end: onlyDate, itemId: item.id, stageStart: explicitStart, deadline: itemDeadline });
         }
       });
 
@@ -136,7 +194,7 @@ export function GanttChart({ items }: GanttChartProps) {
         overallStart: segments[0]?.start ?? today,
       };
     });
-  }, [items, today]);
+  }, [effectiveItems, today]);
 
   // Ishlab chiqarish/Sotuv-stage models always float to the top, above
   // everything still upstream (Modeller/3D/Qolip); sort is stable so relative
@@ -202,9 +260,10 @@ export function GanttChart({ items }: GanttChartProps) {
     let offsetPx = 0;
     months.forEach((month) => {
       let cursor = month.start;
+      const firstCellOfMonth = cells.length;
       month.weeks.forEach((days) => {
         const end = addDays(cursor, days);
-        cells.push({ start: cursor, end, offsetPx, widthPx: days * DAY_PX });
+        cells.push({ start: cursor, end, offsetPx, widthPx: days * DAY_PX, monthLabel: month.label, weekNo: cells.length - firstCellOfMonth + 1 });
         offsetPx += days * DAY_PX;
         cursor = end;
       });
@@ -243,6 +302,130 @@ export function GanttChart({ items }: GanttChartProps) {
     el.scrollLeft = target;
   }, [todayOffsetPx, showFullHistory]);
 
+  // Week column under a viewport x coordinate, using the same weekCells the
+  // header and the bars use; null when the pointer is off the timeline.
+  const cellAtClientX = (clientX: number): number | null => {
+    const el = scrollRef.current;
+    if (!el) return null;
+    const rect = el.getBoundingClientRect();
+    if (clientX < rect.left + STICKY_COL_PX || clientX > rect.right) return null;
+    const x = clientX - rect.left + el.scrollLeft - STICKY_COL_PX;
+    const idx = weekCells.findIndex((c) => x >= c.offsetPx && x < c.offsetPx + c.widthPx);
+    return idx === -1 ? null : idx;
+  };
+
+  const handleSegmentPointerDown = (e: React.PointerEvent, barId: string, segIdx: number, segment: Segment) => {
+    if (!canEdit || !segment.itemId || pending || saving || e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    dragStartRef.current = {
+      barId,
+      segIdx,
+      itemId: segment.itemId,
+      stageStart: segment.stageStart ?? null,
+      currentDeadline: segment.deadline ?? null,
+      originX: e.clientX,
+    };
+  };
+
+  const handleSegmentPointerMove = (e: React.PointerEvent) => {
+    const start = dragStartRef.current;
+    if (!start) return;
+    const dx = e.clientX - start.originX;
+    if (!drag && Math.abs(dx) < DRAG_THRESHOLD_PX) return;
+    setActiveTooltip(null);
+    setDrag({ barId: start.barId, segIdx: start.segIdx, dx });
+    setHoverCell(cellAtClientX(e.clientX));
+
+    const el = scrollRef.current;
+    if (el) {
+      const rect = el.getBoundingClientRect();
+      if (e.clientX > rect.right - AUTO_SCROLL_EDGE_PX) el.scrollLeft += AUTO_SCROLL_STEP_PX;
+      else if (e.clientX < rect.left + STICKY_COL_PX + AUTO_SCROLL_EDGE_PX) el.scrollLeft -= AUTO_SCROLL_STEP_PX;
+    }
+  };
+
+  const endDrag = () => {
+    dragStartRef.current = null;
+    setDrag(null);
+  };
+
+  const handleSegmentPointerUp = (e: React.PointerEvent) => {
+    const start = dragStartRef.current;
+    if (!start) return;
+    const wasDrag = drag !== null;
+    endDrag();
+    if (!wasDrag) return; // plain click: onClick opens the detail modal
+    suppressClickRef.current = true;
+
+    const cellIdx = cellAtClientX(e.clientX);
+    if (cellIdx === null) {
+      setHoverCell(null); // dropped off the timeline: snap back
+      return;
+    }
+    setHoverCell(cellIdx);
+    setPending({
+      barId: start.barId,
+      segIdx: start.segIdx,
+      itemId: start.itemId,
+      cellIdx,
+      stageStart: start.stageStart,
+      currentDeadline: start.currentDeadline,
+      x: Math.min(Math.max(8, e.clientX - POPOVER_WIDTH_PX / 2), window.innerWidth - POPOVER_WIDTH_PX - 8),
+      y: e.clientY,
+    });
+  };
+
+  const handleSegmentPointerCancel = () => {
+    endDrag();
+    setHoverCell(null);
+  };
+
+  const cancelPending = useCallback(() => {
+    if (saving) return;
+    setPending(null);
+    setHoverCell(null);
+  }, [saving]);
+
+  useEffect(() => {
+    if (!pending) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") cancelPending();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [pending, cancelPending]);
+
+  // Same endpoint and date format as the Admin "Muddatni tahrirlash" dialog:
+  // ProductionItem.deadline stays the single source of truth for every page.
+  const saveDeadline = async (date: Date) => {
+    if (!pending) return;
+    const { itemId } = pending;
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/items/${itemId}/deadline`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ deadline: format(date, "yyyy-MM-dd") }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const saved: { deadline: string | null } = await res.json();
+      if (saved.deadline) setOverrides((prev) => ({ ...prev, [itemId]: saved.deadline! }));
+      onDeadlineSaved?.();
+    } catch (err) {
+      console.error("[GanttChart] failed to save deadline:", err);
+      setSaveError(SAVE_ERROR);
+    } finally {
+      setSaving(false);
+      setPending(null);
+      setHoverCell(null);
+    }
+  };
+
+  const pendingCell = pending ? weekCells[pending.cellIdx] : null;
+  const pendingDays = pendingCell
+    ? Array.from({ length: differenceInCalendarDays(pendingCell.end, pendingCell.start) }, (_, i) => addDays(pendingCell.start, i))
+    : [];
+
   return (
     <div className="panel overflow-hidden">
       <div className="flex flex-wrap items-center justify-between gap-3 px-4 sm:px-5 py-4 border-b border-line/20">
@@ -257,6 +440,16 @@ export function GanttChart({ items }: GanttChartProps) {
           </button>
         </div>
       </div>
+
+      {saveError && (
+        <div role="alert" className="flex items-center gap-2 border-b border-red/30 bg-red/10 px-4 sm:px-5 py-2.5 text-sm text-soft-red">
+          <AlertTriangle size={15} className="shrink-0" />
+          <span className="flex-1">{saveError}</span>
+          <button type="button" onClick={() => setSaveError(null)} aria-label="Yopish" className="rounded-full p-1 hover:bg-red/15">
+            <X size={14} />
+          </button>
+        </div>
+      )}
 
       {bars.length === 0 ? (
         <div className="px-5 py-10 text-center text-sm text-muted">
@@ -278,7 +471,9 @@ export function GanttChart({ items }: GanttChartProps) {
                     {month.weeks.map((days, wi) => (
                       <div
                         key={wi}
-                        className="text-center text-[10px] text-muted border-l border-line/30 first:border-l-0 py-0.5"
+                        className={`text-center text-[10px] border-l border-line/30 first:border-l-0 py-0.5 ${
+                          hoverCell === i * 4 + wi ? "bg-cyan/25 font-bold text-cyan" : "text-muted"
+                        }`}
                         style={{ width: days * DAY_PX }}
                       >
                         {wi + 1}
@@ -301,6 +496,13 @@ export function GanttChart({ items }: GanttChartProps) {
                 className="pointer-events-none absolute top-0 bottom-0 w-px bg-cyan/80 shadow-[0_0_8px_rgb(var(--color-cyan))] z-10"
                 style={{ left: STICKY_COL_PX + todayOffsetPx }}
               />
+              {hoverCell !== null && weekCells[hoverCell] && (
+                <div
+                  data-testid="gantt-drop-column"
+                  className="pointer-events-none absolute top-0 bottom-0 z-[5] border-x border-cyan/70 bg-cyan/15 shadow-[0_0_16px_rgb(var(--color-cyan)/0.35)]"
+                  style={{ left: STICKY_COL_PX + weekCells[hoverCell].offsetPx, width: weekCells[hoverCell].widthPx }}
+                />
+              )}
               {sortedBars.map((bar) => {
                 const openDetail = () =>
                   setSelectedDetail({
@@ -331,6 +533,14 @@ export function GanttChart({ items }: GanttChartProps) {
                     }
                   }
                 }
+                // While the date popover is open, preview the dropped block in
+                // its target week: its end (Muddat) moves there; a block whose
+                // start would then lie after its end collapses into that week.
+                if (pending && pending.barId === bar.id && cellRanges[pending.segIdx]) {
+                  const r = cellRanges[pending.segIdx];
+                  r.endIdx = pending.cellIdx;
+                  if (r.startIdx > r.endIdx) r.startIdx = r.endIdx;
+                }
 
                 return (
                   <div key={bar.id} className="flex items-center border-b border-line/30 h-9 relative">
@@ -358,15 +568,44 @@ export function GanttChart({ items }: GanttChartProps) {
                         const isLast = si === bar.segments.length - 1;
                         const overdueRing = isLast && bar.overdue ? "ring-inset ring-2 ring-ink/80" : "";
                         const textColor = STAGE_BAR_TEXT;
+                        const draggable = canEdit && !!segment.itemId;
+                        const isDragging = drag?.barId === bar.id && drag.segIdx === si;
+                        const isPending = pending?.barId === bar.id && pending.segIdx === si;
+                        const dragClasses = isDragging
+                          ? "z-20 opacity-80 ring-2 ring-cyan shadow-[0_0_14px_rgb(var(--color-cyan)/0.6)] cursor-grabbing"
+                          : isPending
+                            ? "z-20 ring-2 ring-cyan shadow-[0_0_14px_rgb(var(--color-cyan)/0.6)]"
+                            : draggable
+                              ? "cursor-grab"
+                              : "cursor-pointer";
 
                         return (
                           <div
                             key={si}
-                            className={`absolute inset-y-0 cursor-pointer overflow-hidden ${STAGE_BAR_COLOR[segment.stage] ?? "bg-ink/30"} ${overdueRing}`}
-                            style={{ left: segOffsetPx, width: segWidthPx }}
-                            onMouseEnter={() => setActiveTooltip(bar.id)}
+                            data-testid={draggable ? "gantt-draggable" : undefined}
+                            data-item-id={segment.itemId}
+                            title={draggable ? "Muddatni o'zgartirish uchun boshqa haftaga sudrang" : undefined}
+                            className={`absolute inset-y-0 overflow-hidden select-none ${STAGE_BAR_COLOR[segment.stage] ?? "bg-ink/30"} ${overdueRing} ${dragClasses} ${
+                              draggable ? "touch-none" : ""
+                            }`}
+                            style={{
+                              left: segOffsetPx,
+                              width: segWidthPx,
+                              transform: isDragging ? `translateX(${drag.dx}px)` : undefined,
+                            }}
+                            onMouseEnter={() => !drag && !pending && setActiveTooltip(bar.id)}
                             onMouseLeave={() => setActiveTooltip(null)}
-                            onClick={openDetail}
+                            onPointerDown={(e) => handleSegmentPointerDown(e, bar.id, si, segment)}
+                            onPointerMove={handleSegmentPointerMove}
+                            onPointerUp={handleSegmentPointerUp}
+                            onPointerCancel={handleSegmentPointerCancel}
+                            onClick={() => {
+                              if (suppressClickRef.current) {
+                                suppressClickRef.current = false;
+                                return;
+                              }
+                              openDetail();
+                            }}
                           >
                             <span
                               className={`flex h-full w-full items-center justify-center truncate px-1 text-[9px] font-semibold leading-none ${textColor}`}
@@ -396,6 +635,68 @@ export function GanttChart({ items }: GanttChartProps) {
             </div>
           </div>
         </div>
+      )}
+
+      {pending && pendingCell && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={cancelPending} aria-hidden="true" />
+          <div
+            role="dialog"
+            aria-label="Yangi muddatni tanlang"
+            data-testid="gantt-date-popover"
+            className="panel fixed z-50 border-cyan/50 p-3 shadow-[0_12px_40px_rgb(2_6_30/0.6),0_0_18px_rgb(30_144_255/0.3)]"
+            style={{
+              left: pending.x,
+              width: POPOVER_WIDTH_PX,
+              ...(pending.y > window.innerHeight / 2
+                ? { bottom: window.innerHeight - pending.y + 12 }
+                : { top: pending.y + 12 }),
+            }}
+          >
+            <div className="mb-2 flex items-center gap-2">
+              <span className="icon-tile h-7 w-7">
+                <CalendarDays size={15} className="icon-glow" />
+              </span>
+              <div className="min-w-0">
+                <div className="text-sm font-semibold text-ink">Yangi muddatni tanlang</div>
+                <div className="text-xs text-muted">
+                  {pendingCell.monthLabel}, {pendingCell.weekNo}-hafta
+                </div>
+              </div>
+            </div>
+            <div className="max-h-64 space-y-1 overflow-y-auto">
+              {pendingDays.map((day) => {
+                const beforeStart = !!pending.stageStart && day < pending.stageStart;
+                const isCurrent = !!pending.currentDeadline && isSameDay(day, pending.currentDeadline);
+                return (
+                  <button
+                    key={day.toISOString()}
+                    type="button"
+                    disabled={beforeStart || saving}
+                    onClick={() => saveDeadline(day)}
+                    title={beforeStart ? "Bosqich boshlanish sanasidan oldin" : undefined}
+                    className={`flex w-full items-center justify-between rounded-lg border px-3 py-1.5 text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
+                      isCurrent
+                        ? "border-cyan/60 bg-cyan/10 text-cyan"
+                        : "border-line/25 text-ink enabled:hover:border-cyan enabled:hover:bg-primary/10"
+                    }`}
+                  >
+                    <span className="font-medium">{format(day, "dd.MM.yyyy")}</span>
+                    <span className="text-xs text-muted">{UZ_WEEKDAYS[day.getDay()]}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={cancelPending}
+              disabled={saving}
+              className="btn-secondary mt-3 w-full py-1.5 text-sm"
+            >
+              {saving ? "Saqlanmoqda..." : "Bekor qilish"}
+            </button>
+          </div>
+        </>
       )}
 
       <ModelDetailModal detail={selectedDetail} onClose={() => setSelectedDetail(null)} />

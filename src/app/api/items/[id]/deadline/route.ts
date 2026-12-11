@@ -10,10 +10,19 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
   if (!body?.deadline) {
     return NextResponse.json({ error: "deadline talab qilinadi" }, { status: 400 });
   }
+  const deadline = new Date(body.deadline);
+  if (Number.isNaN(deadline.getTime())) {
+    return NextResponse.json({ error: "Sana noto'g'ri" }, { status: 400 });
+  }
+
+  const exists = await prisma.productionItem.findUnique({ where: { id: params.id }, select: { id: true } });
+  if (!exists) {
+    return NextResponse.json({ error: "Band topilmadi" }, { status: 404 });
+  }
 
   const item = await prisma.productionItem.update({
     where: { id: params.id },
-    data: { deadline: new Date(body.deadline) },
+    data: { deadline },
   });
 
   return NextResponse.json(item);

@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ModelThumb } from "@/components/ModelThumb";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
 import { itemStatus } from "@/lib/labels";
+import { useRefetchOnFocus } from "@/lib/useRefetchOnFocus";
 
 type Item = {
   id: string;
@@ -38,7 +39,7 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
   const [selectedDetail, setSelectedDetail] = useState<ModelDetail | null>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch(`/api/items?stage=${stage}`);
+    const res = await fetch(`/api/items?stage=${stage}`, { cache: "no-store" });
     const data = await res.json();
     setItems(Array.isArray(data) ? data : []);
   }, [stage]);
@@ -46,6 +47,7 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
   useEffect(() => {
     load();
   }, [load]);
+  useRefetchOnFocus(load);
 
   async function handleFinish(id: string) {
     setFinishingId(id);

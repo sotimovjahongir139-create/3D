@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ModelThumb } from "@/components/ModelThumb";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
 import { itemStatus } from "@/lib/labels";
+import { useRefetchOnFocus } from "@/lib/useRefetchOnFocus";
 
 type ModelItem = {
   id: string;
@@ -96,7 +97,7 @@ export function AdminModels() {
   const editFileInputRef = useRef<HTMLInputElement>(null);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/models");
+    const res = await fetch("/api/models", { cache: "no-store" });
     const data = await res.json();
     setModels(Array.isArray(data) ? data : []);
   }, []);
@@ -104,6 +105,7 @@ export function AdminModels() {
   useEffect(() => {
     load();
   }, [load]);
+  useRefetchOnFocus(load);
 
   function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] ?? null;

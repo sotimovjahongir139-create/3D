@@ -9,6 +9,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ModelThumb } from "@/components/ModelThumb";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
 import { PROPOSAL_STATUS_LABELS } from "@/lib/labels";
+import { useRefetchOnFocus } from "@/lib/useRefetchOnFocus";
 
 type Item = {
   id: string;
@@ -52,8 +53,8 @@ export function SalesBoard() {
 
   const load = useCallback(async () => {
     const [itemsRes, proposalsRes] = await Promise.all([
-      fetch("/api/items?stage=sales"),
-      fetch("/api/proposals"),
+      fetch("/api/items?stage=sales", { cache: "no-store" }),
+      fetch("/api/proposals", { cache: "no-store" }),
     ]);
     const itemsData = await itemsRes.json();
     const proposalsData = await proposalsRes.json();
@@ -64,6 +65,7 @@ export function SalesBoard() {
   useEffect(() => {
     load();
   }, [load]);
+  useRefetchOnFocus(load);
 
   async function toggleSample(id: string) {
     await fetch(`/api/items/${id}/sample`, { method: "POST" });

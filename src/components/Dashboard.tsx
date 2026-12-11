@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useSession } from "next-auth/react";
 import { Package, AlertTriangle } from "lucide-react";
 import { StatCard } from "@/components/StatCard";
@@ -30,11 +30,17 @@ export function Dashboard() {
   const { data: session } = useSession();
   const [data, setData] = useState<DashboardData | null>(null);
 
-  useEffect(() => {
-    fetch("/api/dashboard")
+  const load = useCallback(() => {
+    // no-store: a deadline just saved from the Gantt must show up in the
+    // counts and the chart on the very next fetch.
+    return fetch("/api/dashboard", { cache: "no-store" })
       .then((res) => res.json())
       .then(setData);
   }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
 
   if (!data) {
     return (
@@ -83,7 +89,7 @@ export function Dashboard() {
         </div>
       )}
 
-      <GanttChart items={data.activeItems} />
+      <GanttChart items={data.activeItems} canEdit={isAdmin} onDeadlineSaved={load} />
     </div>
   );
 }
