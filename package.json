@@ -7,7 +7,9 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "seed": "tsx prisma/seed.ts"
+    "seed": "tsx prisma/seed.ts",
+    "deploy": "node scripts/run-bash.js scripts/deploy.sh",
+    "rollback": "node scripts/run-bash.js scripts/rollback.sh"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"
