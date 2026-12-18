@@ -7,6 +7,7 @@ import { StatusBadge } from "@/components/StatusBadge";
 import { TableCard } from "@/components/TableCard";
 import { PageHeader } from "@/components/PageHeader";
 import { ModelThumb } from "@/components/ModelThumb";
+import { ProductTypeDot } from "@/components/ProductTypeBadge";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
 import { itemStatus } from "@/lib/labels";
 import { useRefetchOnFocus } from "@/lib/useRefetchOnFocus";
@@ -16,7 +17,7 @@ type Item = {
   currentStage: string;
   stageStart: string | null;
   deadline: string | null;
-  model: { name: string; category: string | null; imageUrl: string | null };
+  model: { name: string; category: string | null; imageUrl: string | null; productType?: { id: string; name: string; color: string } | null };
 };
 
 const TITLES: Record<string, { title: string; subtitle: string }> = {
@@ -114,7 +115,10 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
                     >
                       <ModelThumb src={item.model.imageUrl} alt={item.model.name} size={44} rounded="full" />
                       <div>
-                        <div className="font-medium text-ink">{item.model.name}</div>
+                        <div className="flex items-center gap-1.5 font-medium text-ink">
+                          {item.model.name}
+                          <ProductTypeDot type={item.model.productType} />
+                        </div>
                         {item.model.category && <div className="text-xs text-muted">{item.model.category}</div>}
                       </div>
                     </button>

@@ -10,6 +10,7 @@ export function TableCard({
   sortValue,
   onSortChange,
   sortOptions,
+  controls,
   children,
 }: {
   title: string;
@@ -19,6 +20,8 @@ export function TableCard({
   sortValue: string;
   onSortChange: (value: string) => void;
   sortOptions: { value: string; label: string }[];
+  /** Extra controls shown before the search box (filters, buttons). */
+  controls?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
@@ -28,7 +31,8 @@ export function TableCard({
           <h3 className="font-display font-bold text-ink text-sm sm:text-base">{title}</h3>
           {typeof count === "number" && <span className="text-xs text-muted">{count} ta</span>}
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {controls}
           <div className="relative">
             <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
             <input

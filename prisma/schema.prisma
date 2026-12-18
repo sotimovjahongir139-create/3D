@@ -24,12 +24,27 @@ enum Role {
 }
 
 model ProductionModel {
-  id        String   @id @default(cuid())
-  name      String
-  category  String?
-  imageUrl  String?
-  createdAt DateTime @default(now())
-  items     ProductionItem[]
+  id            String           @id @default(cuid())
+  name          String
+  category      String?
+  imageUrl      String?
+  // Mahsulot turi. Optional so models created before types existed stay
+  // valid; new models must have one (enforced by POST /api/models).
+  productTypeId String?
+  productType   ProductType?     @relation(fields: [productTypeId], references: [id], onDelete: Restrict)
+  createdAt     DateTime         @default(now())
+  items         ProductionItem[]
+}
+
+// Admin-managed list of product types (Tapochka, Ayollar uchun, ...), each
+// with its own color. A type used by any model cannot be deleted.
+model ProductType {
+  id        String            @id @default(cuid())
+  name      String            @unique
+  color     String
+  sortOrder Int               @default(0)
+  createdAt DateTime          @default(now())
+  models    ProductionModel[]
 }
 
 // Uploaded image bytes live in Postgres, not the local filesystem. Production
@@ -46,14 +61,14 @@ model UploadedImage {
 }
 
 model ProductionItem {
-  id           String    @id @default(cuid())
+  id           String          @id @default(cuid())
   modelId      String
   model        ProductionModel @relation(fields: [modelId], references: [id])
   currentStage Stage
   stageStart   DateTime?
   deadline     DateTime?
-  sampleSent   Boolean   @default(false)
-  createdAt    DateTime  @default(now())
+  sampleSent   Boolean         @default(false)
+  createdAt    DateTime        @default(now())
   logs         StageLog[]
   proposals    Proposal[]
 }

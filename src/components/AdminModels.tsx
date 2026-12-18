@@ -2,13 +2,15 @@
 
 import { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import { format } from "date-fns";
-import { CalendarDays, Trash2, ImagePlus, Workflow, X, Inbox } from "lucide-react";
+import { CalendarDays, ChevronDown, Trash2, ImagePlus, Workflow, X, Inbox, Tags } from "lucide-react";
 import { StageBadge } from "@/components/StageBadge";
 import { StatusBadge } from "@/components/StatusBadge";
 import { TableCard } from "@/components/TableCard";
 import { PageHeader } from "@/components/PageHeader";
 import { ModelThumb } from "@/components/ModelThumb";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
+import { ProductTypePicker } from "@/components/ProductTypeBadge";
+import { ProductTypesManager, type ManagedType } from "@/components/ProductTypesManager";
 import { itemStatus } from "@/lib/labels";
 import { useRefetchOnFocus } from "@/lib/useRefetchOnFocus";
 
@@ -24,8 +26,13 @@ type ModelRow = {
   name: string;
   category: string | null;
   imageUrl: string | null;
+  productType: { id: string; name: string; color: string } | null;
   items: ModelItem[];
 };
+
+// Type filter values besides a type id.
+const TYPE_FILTER_ALL = "";
+const TYPE_FILTER_NONE = "__none";
 
 const SORT_OPTIONS = [
   { value: "name_asc", label: "Nomi bo'yicha" },
@@ -70,6 +77,10 @@ function isHeic(file: File): boolean {
 export function AdminModels() {
   const [models, setModels] = useState<ModelRow[]>([]);
   const [name, setName] = useState("");
+  const [productTypeId, setProductTypeId] = useState("");
+  const [types, setTypes] = useState<ManagedType[]>([]);
+  const [typeFilter, setTypeFilter] = useState(TYPE_FILTER_ALL);
+  const [typesOpen, setTypesOpen] = useState(false);
   const [stage, setStage] = useState("umarxon");
   const [stageStart, setStageStart] = useState(today());
   const [deadline, setDeadline] = useState("");
@@ -110,10 +121,40 @@ export function AdminModels() {
     setModels(Array.isArray(data) ? data : []);
   }, []);
 
+  const loadTypes = useCallback(async () => {
+    const res = await fetch("/api/product-types", { cache: "no-store" });
+    const data = await res.json().catch(() => null);
+    setTypes(Array.isArray(data) ? data : []);
+  }, []);
+
+  const loadAll = useCallback(async () => {
+    await Promise.all([load(), loadTypes()]);
+  }, [load, loadTypes]);
+
   useEffect(() => {
-    load();
-  }, [load]);
-  useRefetchOnFocus(load);
+    loadAll();
+  }, [loadAll]);
+  useRefetchOnFocus(loadAll);
+
+  // A filter or form choice pointing at a type that was deleted falls back.
+  useEffect(() => {
+    if (typeFilter && typeFilter !== TYPE_FILTER_NONE && !types.some((t) => t.id === typeFilter)) setTypeFilter(TYPE_FILTER_ALL);
+    if (productTypeId && !types.some((t) => t.id === productTypeId)) setProductTypeId("");
+  }, [types, typeFilter, productTypeId]);
+
+  async function setModelType(modelId: string, typeId: string): Promise<string | null> {
+    const res = await fetch(`/api/models/${modelId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ productTypeId: typeId }),
+    }).catch(() => null);
+    if (!res || !res.ok) {
+      const body = res ? await res.json().catch(() => null) : null;
+      return body?.error || "Turni saqlab bo'lmadi. Qaytadan urinib ko'ring.";
+    }
+    await loadAll();
+    return null;
+  }
 
   // Drop selections for models that no longer exist (deleted here or elsewhere).
   useEffect(() => {
@@ -164,6 +205,10 @@ export function AdminModels() {
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
     if (!name) return;
+    if (!productTypeId) {
+      setFormError("Mahsulot turini tanlang");
+      return;
+    }
     if (imageError) {
       console.error("[upload] blocked submit: unresolved image rejection still pending");
       setFormError(`Rasm hali saqlanmadi (${imageError}). Boshqa rasm tanlang yoki rasmsiz davom eting.`);
@@ -198,6 +243,7 @@ export function AdminModels() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         name,
+        productTypeId,
         stage,
         stageStart,
         deadline: deadline || null,
@@ -218,6 +264,7 @@ export function AdminModels() {
     console.log(`[upload] model created successfully with imageUrl=${imageUrl}`);
 
     setName("");
+    setProductTypeId("");
     setStage("umarxon");
     setStageStart(today());
     setDeadline("");
@@ -226,7 +273,7 @@ export function AdminModels() {
     setImageError(null);
     if (fileInputRef.current) fileInputRef.current.value = "";
     setSubmitting(false);
-    load();
+    loadAll();
   }
 
   function handleEditImageFileChange(e: React.ChangeEvent<HTMLInputElement>) {
@@ -400,12 +447,14 @@ export function AdminModels() {
 
   const visibleRows = useMemo(() => {
     let list = rows.filter((r) => r.model.name.toLowerCase().includes(search.toLowerCase()));
+    if (typeFilter === TYPE_FILTER_NONE) list = list.filter((r) => !r.model.productType);
+    else if (typeFilter) list = list.filter((r) => r.model.productType?.id === typeFilter);
     list = [...list].sort((a, b) => {
       if (sort === "stage") return a.item.currentStage.localeCompare(b.item.currentStage);
       return a.model.name.localeCompare(b.model.name);
     });
     return list;
-  }, [rows, search, sort]);
+  }, [rows, search, sort, typeFilter]);
 
   // Selection is per model: a model with several items has several rows, and
   // ticking any of them selects (and deletes) the whole model.
@@ -443,10 +492,10 @@ export function AdminModels() {
 
       <form
         onSubmit={handleCreate}
-        className="panel p-5 grid grid-cols-1 sm:grid-cols-6 gap-3 items-end"
+        className="panel p-5 grid grid-cols-1 sm:grid-cols-4 lg:grid-cols-7 gap-3 items-end"
       >
         {formError && (
-          <div className="sm:col-span-6 rounded-xl bg-red/10 px-3 py-2 text-xs font-medium text-soft-red">{formError}</div>
+          <div role="alert" className="sm:col-span-4 lg:col-span-7 rounded-xl bg-red/10 px-3 py-2 text-xs font-medium text-soft-red">{formError}</div>
         )}
         <div className="sm:col-span-1">
           <label className="block text-xs font-medium text-muted mb-1.5">Rasm</label>
@@ -495,6 +544,30 @@ export function AdminModels() {
             required
             className="w-full field px-3 py-2 text-sm"
           />
+        </div>
+        <div className="sm:col-span-1">
+          <label htmlFor="new-model-type" className="block text-xs font-medium text-muted mb-1.5">
+            Mahsulot turi
+          </label>
+          <select
+            id="new-model-type"
+            value={productTypeId}
+            onChange={(e) => {
+              setProductTypeId(e.target.value);
+              setFormError(null);
+            }}
+            required
+            className={`w-full field px-3 py-2 text-sm ${productTypeId ? "" : "text-muted"}`}
+          >
+            <option value="" disabled>
+              Turini tanlang
+            </option>
+            {types.map((t) => (
+              <option key={t.id} value={t.id} className="text-ink">
+                {t.name}
+              </option>
+            ))}
+          </select>
         </div>
         <div className="sm:col-span-1">
           <label className="block text-xs font-medium text-muted mb-1.5">Bosqich</label>
@@ -571,6 +644,35 @@ export function AdminModels() {
         sortValue={sort}
         onSortChange={setSort}
         sortOptions={SORT_OPTIONS}
+        controls={
+          <>
+            <div className="relative">
+              <select
+                value={typeFilter}
+                onChange={(e) => setTypeFilter(e.target.value)}
+                aria-label="Mahsulot turi bo'yicha filtr"
+                className="appearance-none field rounded-full pl-3 pr-7 py-1.5 text-xs"
+              >
+                <option value={TYPE_FILTER_ALL}>Barcha turlar</option>
+                {types.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+                <option value={TYPE_FILTER_NONE}>Turi belgilanmagan</option>
+              </select>
+              <ChevronDown size={12} className="pointer-events-none absolute right-2.5 top-1/2 -translate-y-1/2 text-muted" />
+            </div>
+            <button
+              type="button"
+              onClick={() => setTypesOpen(true)}
+              className="btn-secondary flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs"
+            >
+              <Tags size={13} />
+              Mahsulot turlari
+            </button>
+          </>
+        }
       >
         <table className="w-full text-sm">
           <thead>
@@ -610,6 +712,7 @@ export function AdminModels() {
                     />
                   </td>
                   <td className="px-5 py-3">
+                    <div className="flex items-center gap-3">
                     <button
                       type="button"
                       onClick={() =>
@@ -626,10 +729,19 @@ export function AdminModels() {
                     >
                       <ModelThumb src={model.imageUrl} alt={model.name} size={44} rounded="lg" />
                       <div>
-                        <div className="font-medium text-ink">{model.name}</div>
+                        <div className="whitespace-nowrap font-medium text-ink">{model.name}</div>
                         {model.category && <div className="text-xs text-muted">{model.category}</div>}
                       </div>
                     </button>
+                    <div className="shrink-0">
+                    <ProductTypePicker
+                      modelName={model.name}
+                      value={model.productType}
+                      types={types}
+                      onPick={(typeId) => setModelType(model.id, typeId)}
+                    />
+                    </div>
+                    </div>
                   </td>
                   <td className="px-5 py-3">
                     <StageBadge stage={item.currentStage} />
@@ -950,6 +1062,10 @@ export function AdminModels() {
             </div>
           </div>
         </div>
+      )}
+
+      {typesOpen && (
+        <ProductTypesManager types={types} onClose={() => setTypesOpen(false)} onChanged={loadAll} />
       )}
 
       <ModelDetailModal detail={selectedDetail} onClose={() => setSelectedDetail(null)} />

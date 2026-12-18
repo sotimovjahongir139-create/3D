@@ -7,7 +7,7 @@ export async function GET() {
   if (error) return error;
 
   const proposals = await prisma.proposal.findMany({
-    include: { productionItem: { include: { model: true } } },
+    include: { productionItem: { include: { model: { include: { productType: true } } } } },
     orderBy: { date: "desc" },
   });
 

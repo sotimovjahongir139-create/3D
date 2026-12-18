@@ -26,7 +26,7 @@ export async function GET(req: NextRequest) {
 
   const items = await prisma.productionItem.findMany({
     where: { currentStage: stage as never },
-    include: { model: true, proposals: true },
+    include: { model: { include: { productType: true } }, proposals: true },
     orderBy: { stageStart: "asc" },
   });
 

@@ -1,5 +1,6 @@
 import { PrismaClient, Role, Stage, ProposalStatus } from "@prisma/client";
 import bcrypt from "bcryptjs";
+import { DEFAULT_PRODUCT_TYPES } from "../src/lib/productTypes";
 
 const prisma = new PrismaClient();
 
@@ -18,6 +19,16 @@ async function main() {
       where: { login: u.login },
       update: {},
       create: { ...u, password },
+    });
+  }
+
+  // Mahsulot turlari: existing names are left untouched.
+  for (let i = 0; i < DEFAULT_PRODUCT_TYPES.length; i++) {
+    const t = DEFAULT_PRODUCT_TYPES[i];
+    await prisma.productType.upsert({
+      where: { name: t.name },
+      update: {},
+      create: { ...t, sortOrder: i },
     });
   }
 
