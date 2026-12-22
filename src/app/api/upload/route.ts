@@ -1,9 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import sharp from "sharp";
 // @ts-expect-error heic-convert ships no type declarations
 import heicConvert from "heic-convert";
-import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/api";
+import { storeImage } from "@/lib/storeImage";
 
 // Accepted regardless of source device. HEIC/HEIF (iPhone's default photo
 // format) can't be rendered by <img>/next/image in any browser but Safari,
@@ -22,8 +21,6 @@ import { requireRole } from "@/lib/api";
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "image/heic", "image/heif"]);
 const HEIC_EXT_RE = /\.(heic|heif)$/i;
 const MAX_SIZE = 20 * 1024 * 1024; // mobile camera originals run larger than desktop exports
-const MAX_DIMENSION = 1600;
-const JPEG_QUALITY = 85;
 
 function isHeic(file: File): boolean {
   if (file.type === "image/heic" || file.type === "image/heif") return true;
@@ -77,34 +74,12 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  // Resize/re-orient is a "should", not a "must": the input at this point is
-  // always something a browser can already render (a real image/* type, or
-  // heic-convert's JPEG output). If sharp itself throws for any reason - a
-  // native-binary/platform issue, an unusual color profile, a corrupt EXIF
-  // block - fall back to storing those already-valid bytes as-is rather than
-  // failing the whole upload over a cosmetic normalization step.
-  let outputBuffer: Buffer = inputBuffer;
-  let mimeType = heic ? "image/jpeg" : file.type;
+  // Resize/re-orient and storage are shared with the 3D queue photo upload
+  // (src/lib/storeImage.ts): normalization failures fall back to storing the
+  // already browser-renderable bytes as they are.
   try {
-    outputBuffer = await sharp(inputBuffer)
-      .rotate() // auto-orient from EXIF, then strip the orientation tag
-      .resize({ width: MAX_DIMENSION, height: MAX_DIMENSION, fit: "inside", withoutEnlargement: true })
-      .jpeg({ quality: JPEG_QUALITY })
-      .toBuffer();
-    mimeType = "image/jpeg";
-  } catch (err) {
-    console.error(
-      "[upload] sharp normalization failed, storing original bytes instead:",
-      err instanceof Error ? err.stack ?? err.message : err
-    );
-  }
-
-  try {
-    const record = await prisma.uploadedImage.create({
-      data: { data: new Uint8Array(outputBuffer), mimeType },
-    });
-    console.log(`[upload] saved ${outputBuffer.length} bytes to DB as UploadedImage(${record.id})`);
-    return NextResponse.json({ url: `/api/uploads/${record.id}` }, { status: 201 });
+    const url = await storeImage(inputBuffer as Buffer, heic ? "image/jpeg" : file.type);
+    return NextResponse.json({ url }, { status: 201 });
   } catch (err) {
     console.error("[upload] failed to save image to database:", err instanceof Error ? err.stack ?? err.message : err);
     return NextResponse.json({ error: "Faylni saqlashda xatolik yuz berdi" }, { status: 500 });

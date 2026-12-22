@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { ModelThumb } from "@/components/ModelThumb";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
 import { ProductTypePicker } from "@/components/ProductTypeBadge";
+import { ModelNumberEditor } from "@/components/ModelEditors";
 import { ProductTypesManager, type ManagedType } from "@/components/ProductTypesManager";
 import { itemStatus } from "@/lib/labels";
 import { useRefetchOnFocus } from "@/lib/useRefetchOnFocus";
@@ -24,6 +25,7 @@ type ModelItem = {
 type ModelRow = {
   id: string;
   name: string;
+  modelNumber: string | null;
   category: string | null;
   imageUrl: string | null;
   productType: { id: string; name: string; color: string } | null;
@@ -446,7 +448,9 @@ export function AdminModels() {
   const rows = useMemo(() => models.flatMap((model) => model.items.map((item) => ({ model, item }))), [models]);
 
   const visibleRows = useMemo(() => {
-    let list = rows.filter((r) => r.model.name.toLowerCase().includes(search.toLowerCase()));
+    // Search matches the model name or its number.
+    const q = search.trim().toLowerCase();
+    let list = rows.filter((r) => r.model.name.toLowerCase().includes(q) || (!!q && !!r.model.modelNumber?.includes(q)));
     if (typeFilter === TYPE_FILTER_NONE) list = list.filter((r) => !r.model.productType);
     else if (typeFilter) list = list.filter((r) => r.model.productType?.id === typeFilter);
     list = [...list].sort((a, b) => {
@@ -718,6 +722,7 @@ export function AdminModels() {
                       onClick={() =>
                         setSelectedDetail({
                           name: model.name,
+                          modelNumber: model.modelNumber,
                           category: model.category,
                           imageUrl: model.imageUrl,
                           currentStage: item.currentStage,
@@ -733,6 +738,7 @@ export function AdminModels() {
                         {model.category && <div className="text-xs text-muted">{model.category}</div>}
                       </div>
                     </button>
+                    <ModelNumberEditor modelId={model.id} modelName={model.name} number={model.modelNumber} onSaved={() => load()} />
                     <div className="shrink-0">
                     <ProductTypePicker
                       modelName={model.name}

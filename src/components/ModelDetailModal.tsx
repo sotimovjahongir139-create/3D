@@ -10,6 +10,7 @@ import { itemStatus } from "@/lib/labels";
 
 export type ModelDetail = {
   name: string;
+  modelNumber?: string | null;
   category: string | null;
   imageUrl: string | null;
   currentStage: string;
@@ -59,6 +60,7 @@ export function ModelDetailModal({ detail, onClose }: { detail: ModelDetail | nu
         <div className="p-6">
           <div className="mb-5 text-center">
             <h3 className="font-display text-lg font-bold text-ink leading-tight">{detail.name}</h3>
+            {detail.modelNumber && <div className="mt-0.5 text-xs font-semibold tabular-nums text-cyan/90">№ {detail.modelNumber}</div>}
             {detail.category && <div className="mt-0.5 text-xs text-muted">{detail.category}</div>}
           </div>
 

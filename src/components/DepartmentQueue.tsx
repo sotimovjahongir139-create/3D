@@ -8,6 +8,7 @@ import { TableCard } from "@/components/TableCard";
 import { PageHeader } from "@/components/PageHeader";
 import { ModelThumb } from "@/components/ModelThumb";
 import { ProductTypeDot } from "@/components/ProductTypeBadge";
+import { ModelNumberEditor, ModelNumberTag, ModelPhotoEditor } from "@/components/ModelEditors";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
 import { itemStatus } from "@/lib/labels";
 import { useRefetchOnFocus } from "@/lib/useRefetchOnFocus";
@@ -17,7 +18,7 @@ type Item = {
   currentStage: string;
   stageStart: string | null;
   deadline: string | null;
-  model: { name: string; category: string | null; imageUrl: string | null; productType?: { id: string; name: string; color: string } | null };
+  model: { id: string; modelNumber?: string | null; name: string; category: string | null; imageUrl: string | null; productType?: { id: string; name: string; color: string } | null };
 };
 
 const TITLES: Record<string, { title: string; subtitle: string }> = {
@@ -38,6 +39,9 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState(SORT_OPTIONS[0].value);
   const [selectedDetail, setSelectedDetail] = useState<ModelDetail | null>(null);
+  // Only the 3D queue edits photos and numbers (the page is open to admin and
+  // the 3D department; the API enforces the same rule).
+  const canEditModel = stage === "3d";
 
   const load = useCallback(async () => {
     const res = await fetch(`/api/items?stage=${stage}`, { cache: "no-store" });
@@ -58,7 +62,8 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
   }
 
   const visibleItems = useMemo(() => {
-    let rows = items.filter((i) => i.model.name.toLowerCase().includes(search.toLowerCase()));
+    const q = search.trim().toLowerCase();
+    let rows = items.filter((i) => i.model.name.toLowerCase().includes(q) || (!!q && !!i.model.modelNumber?.includes(q)));
     rows = [...rows].sort((a, b) => {
       if (sort === "name_asc") return a.model.name.localeCompare(b.model.name);
       const aTime = a.deadline ? new Date(a.deadline).getTime() : Infinity;
@@ -99,29 +104,53 @@ export function DepartmentQueue({ stage }: { stage: "umarxon" | "3d" | "mold" | 
               return (
                 <tr key={item.id} className="table-row h-[56px]">
                   <td className="px-5 py-3">
-                    <button
-                      type="button"
-                      onClick={() =>
+                    {(() => {
+                      const openDetail = () =>
                         setSelectedDetail({
                           name: item.model.name,
+                          modelNumber: item.model.modelNumber,
                           category: item.model.category,
                           imageUrl: item.model.imageUrl,
                           currentStage: item.currentStage,
                           stageStart: item.stageStart,
                           deadline: item.deadline,
-                        })
-                      }
-                      className="flex items-center gap-3 text-left hover:opacity-80"
-                    >
-                      <ModelThumb src={item.model.imageUrl} alt={item.model.name} size={44} rounded="full" />
-                      <div>
-                        <div className="flex items-center gap-1.5 font-medium text-ink">
-                          {item.model.name}
-                          <ProductTypeDot type={item.model.productType} />
+                        });
+                      return (
+                        <div className="flex items-center gap-3">
+                          {canEditModel ? (
+                            <ModelPhotoEditor
+                              modelId={item.model.id}
+                              modelName={item.model.name}
+                              imageUrl={item.model.imageUrl}
+                              onSaved={load}
+                            />
+                          ) : (
+                            <button type="button" onClick={openDetail} className="shrink-0 hover:opacity-80" aria-label={item.model.name}>
+                              <ModelThumb src={item.model.imageUrl} alt={item.model.name} size={44} rounded="full" />
+                            </button>
+                          )}
+                          <div>
+                            <div className="flex items-center gap-1.5">
+                              <button type="button" onClick={openDetail} className="whitespace-nowrap text-left font-medium text-ink hover:opacity-80">
+                                {item.model.name}
+                              </button>
+                              <ProductTypeDot type={item.model.productType} />
+                              {canEditModel ? (
+                                <ModelNumberEditor
+                                  modelId={item.model.id}
+                                  modelName={item.model.name}
+                                  number={item.model.modelNumber}
+                                  onSaved={load}
+                                />
+                              ) : (
+                                <ModelNumberTag number={item.model.modelNumber} />
+                              )}
+                            </div>
+                            {item.model.category && <div className="text-xs text-muted">{item.model.category}</div>}
+                          </div>
                         </div>
-                        {item.model.category && <div className="text-xs text-muted">{item.model.category}</div>}
-                      </div>
-                    </button>
+                      );
+                    })()}
                   </td>
                   <td className="px-5 py-3 text-ink/70">
                     {item.stageStart ? format(new Date(item.stageStart), "dd.MM.yyyy") : "—"}

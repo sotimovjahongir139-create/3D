@@ -28,6 +28,9 @@ model ProductionModel {
   name          String
   category      String?
   imageUrl      String?
+  // Model raqami (e.g. "1009"): digits only, up to 10, optional. Stored as
+  // text so leading zeros and 10-digit numbers survive unchanged.
+  modelNumber   String?
   // Mahsulot turi. Optional so models created before types existed stay
   // valid; new models must have one (enforced by POST /api/models).
   productTypeId String?

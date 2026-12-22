@@ -8,6 +8,7 @@ import { TableCard } from "@/components/TableCard";
 import { PageHeader } from "@/components/PageHeader";
 import { ModelThumb } from "@/components/ModelThumb";
 import { ProductTypeDot } from "@/components/ProductTypeBadge";
+import { ModelNumberTag } from "@/components/ModelEditors";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
 import { PROPOSAL_STATUS_LABELS } from "@/lib/labels";
 import { useRefetchOnFocus } from "@/lib/useRefetchOnFocus";
@@ -18,7 +19,7 @@ type Item = {
   currentStage: string;
   stageStart: string | null;
   deadline: string | null;
-  model: { name: string; category: string | null; imageUrl: string | null; productType?: { id: string; name: string; color: string } | null };
+  model: { name: string; modelNumber?: string | null; category: string | null; imageUrl: string | null; productType?: { id: string; name: string; color: string } | null };
 };
 
 type Proposal = {
@@ -26,7 +27,7 @@ type Proposal = {
   clientName: string;
   date: string;
   status: string;
-  productionItem: { model: { name: string } };
+  productionItem: { model: { name: string; modelNumber?: string | null } };
 };
 
 const ITEM_SORT_OPTIONS = [
@@ -90,7 +91,8 @@ export function SalesBoard() {
   }
 
   const visibleItems = useMemo(() => {
-    let rows = items.filter((i) => i.model.name.toLowerCase().includes(itemSearch.toLowerCase()));
+    const q = itemSearch.trim().toLowerCase();
+    let rows = items.filter((i) => i.model.name.toLowerCase().includes(q) || (!!q && !!i.model.modelNumber?.includes(q)));
     rows = [...rows].sort((a, b) => {
       if (itemSort === "status") return Number(a.sampleSent) - Number(b.sampleSent);
       return a.model.name.localeCompare(b.model.name);
@@ -137,6 +139,7 @@ export function SalesBoard() {
                     onClick={() =>
                       setSelectedDetail({
                         name: item.model.name,
+                        modelNumber: item.model.modelNumber,
                         category: item.model.category,
                         imageUrl: item.model.imageUrl,
                         currentStage: item.currentStage,
@@ -151,6 +154,7 @@ export function SalesBoard() {
                       <div className="flex items-center gap-1.5 font-medium text-ink">
                           {item.model.name}
                           <ProductTypeDot type={item.model.productType} />
+                          <ModelNumberTag number={item.model.modelNumber} />
                         </div>
                       {item.model.category && <div className="text-xs text-muted">{item.model.category}</div>}
                     </div>
@@ -215,6 +219,7 @@ export function SalesBoard() {
               {items.map((item) => (
                 <option key={item.id} value={item.id}>
                   {item.model.name}
+                  {item.model.modelNumber ? ` № ${item.model.modelNumber}` : ""}
                 </option>
               ))}
             </select>
@@ -266,7 +271,10 @@ export function SalesBoard() {
               {visibleProposals.map((p) => (
                 <tr key={p.id} className="table-row h-[56px]">
                   <td className="px-5 py-3 font-medium text-ink">{p.clientName}</td>
-                  <td className="px-5 py-3 text-ink/70">{p.productionItem.model.name}</td>
+                  <td className="px-5 py-3 text-ink/70">
+                    {p.productionItem.model.name}
+                    {p.productionItem.model.modelNumber && <span className="ml-1.5 text-xs font-semibold tabular-nums text-cyan/90">№ {p.productionItem.model.modelNumber}</span>}
+                  </td>
                   <td className="px-5 py-3 text-ink/70">{format(new Date(p.date), "dd.MM.yyyy")}</td>
                   <td className="px-5 py-3">
                     <StatusBadge

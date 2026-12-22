@@ -6,6 +6,7 @@ import { AlertTriangle, CalendarDays, History, Inbox, X } from "lucide-react";
 import { STAGE_LABELS } from "@/lib/labels";
 import { ModelThumb } from "@/components/ModelThumb";
 import { ProductTypeDot } from "@/components/ProductTypeBadge";
+import { ModelNumberTag } from "@/components/ModelEditors";
 import { ModelDetailModal, type ModelDetail } from "@/components/ModelDetailModal";
 
 type GanttItem = {
@@ -13,7 +14,7 @@ type GanttItem = {
   currentStage: string;
   stageStart: string | null;
   deadline: string | null;
-  model: { name: string; category: string | null; imageUrl: string | null; productType?: { id: string; name: string; color: string } | null };
+  model: { name: string; modelNumber?: string | null; category: string | null; imageUrl: string | null; productType?: { id: string; name: string; color: string } | null };
   logs: { stage: string; startDate: string; endDate: string }[];
 };
 
@@ -204,6 +205,7 @@ export function GanttChart({ items, canEdit = false, onDeadlineSaved }: GanttCha
         modelCategory: primary.model.category,
         modelImageUrl: primary.model.imageUrl,
         modelType: primary.model.productType ?? null,
+        modelNumber: primary.model.modelNumber ?? null,
         currentStage: primary.currentStage,
         stageStart: primary.stageStart,
         stageLabel: STAGE_LABELS[primary.currentStage] ?? primary.currentStage,
@@ -608,6 +610,7 @@ export function GanttChart({ items, canEdit = false, onDeadlineSaved }: GanttCha
                 const openDetail = () =>
                   setSelectedDetail({
                     name: bar.modelName,
+                    modelNumber: bar.modelNumber,
                     category: bar.modelCategory,
                     imageUrl: bar.modelImageUrl,
                     currentStage: bar.currentStage,
@@ -665,6 +668,7 @@ export function GanttChart({ items, canEdit = false, onDeadlineSaved }: GanttCha
                       <ModelThumb src={bar.modelImageUrl} alt={bar.modelName} size={THUMB_SIZE} rounded="lg" />
                       <span className="text-xs font-medium text-ink truncate">{bar.modelName}</span>
                       <ProductTypeDot type={bar.modelType} />
+                      <ModelNumberTag number={bar.modelNumber} />
                       {bar.overdue && (
                         <AlertTriangle size={13} className="text-soft-red shrink-0" aria-label="Kechikkan" />
                       )}
@@ -764,7 +768,10 @@ export function GanttChart({ items, canEdit = false, onDeadlineSaved }: GanttCha
                           className="panel absolute -top-2 -translate-y-full z-30 border-cyan/50 px-3 py-2 text-xs text-ink shadow-lg whitespace-nowrap"
                           style={{ left: differenceInCalendarDays(bar.overallStart, rangeStart) * DAY_PX }}
                         >
-                          <div className="font-semibold">{bar.modelName}</div>
+                          <div className="font-semibold">
+                            {bar.modelName}
+                            {bar.modelNumber && <span className="ml-1.5 tabular-nums text-cyan/90">№ {bar.modelNumber}</span>}
+                          </div>
                           {bar.modelType && <div className="text-muted">Turi: {bar.modelType.name}</div>}
                           <div className="text-muted">{bar.stageLabel}</div>
                           <div className="text-muted">

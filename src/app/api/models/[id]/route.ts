@@ -3,6 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { requireRole } from "@/lib/api";
 import { deleteModels } from "@/lib/deleteModels";
 import { TYPE_ERRORS } from "@/lib/productTypes";
+import { removeImageIfUnused } from "@/lib/storeImage";
 
 export async function PATCH(req: NextRequest, { params }: { params: { id: string } }) {
   const { error } = await requireRole(["admin"]);
@@ -40,6 +41,11 @@ export async function PATCH(req: NextRequest, { params }: { params: { id: string
     },
     include: { productType: true },
   });
+
+  // A replaced photo that no other model uses is deleted.
+  if (body.imageUrl !== undefined && existing.imageUrl && existing.imageUrl !== model.imageUrl) {
+    await removeImageIfUnused(existing.imageUrl).catch((err) => console.error("[models] image cleanup failed:", err));
+  }
 
   return NextResponse.json(model);
 }

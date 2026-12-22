@@ -15,7 +15,7 @@ type GanttItemRow = {
   currentStage: string;
   stageStart: string | null;
   deadline: string | null;
-  model: { name: string; category: string | null; imageUrl: string | null; productType?: { id: string; name: string; color: string } | null };
+  model: { name: string; modelNumber?: string | null; category: string | null; imageUrl: string | null; productType?: { id: string; name: string; color: string } | null };
   logs: { stage: string; startDate: string; endDate: string }[];
 };
 
